@@ -541,9 +541,12 @@ void main(){
   lay(cap(q,vec2(0,1.655),vec2(0,1.735),.098,.082),c2*.9);lay(ell(q,vec2(0,1.650),vec2(.260,.034)),c2);hat=true;
  }else if(kind==6.){ // someone carrying an armful of flowers
   lay(LEGS(.060,.048,.080,.88),c2);lay(sm(cap(q,vec2(0,1.31),vec2(0,.93),.150,.175),cap(q,vec2(-.12,1.34),vec2(.12,1.34),.07,.07),.05),c1);
-  float fl=ns(vec3(q*24.,seed));vec2 fc=vec2(.13,1.23);
+  // loose blossoms, pink with white over them; their edges melt together as the figure goes out of focus
+  vec2 fc=vec2(.13,1.23);float pk=heads(q*15.,seed),wh=heads(q*13.+4.7,seed+5.),sf=.12+B1/sz*14.,far_=sst(.3,1.6,sf);
+  vec3 po=mix(vec3(.13,.33,.18),vec3(.80,.27,.42)*(1.+(.55-min(pk,1.))*.35/(1.+sf)),mix(sst(.62+sf,.62-sf,pk),.60,far_));
+  po=mix(po,vec3(.92,.90,.94)*(1.+(.40-min(wh,1.))*.25/(1.+sf)),mix(sst(.36+sf,.36-sf,wh),.28,far_));
   lay(cap(q,fc-vec2(.03,.34),fc,.035,.10),vec3(.14,.34,.22)*str);
-  lay(ell(q,fc+vec2(.02,.12),vec2(.215,.185))+(fl-.5)*.10,mix(fl>.55?vec3(.92,.90,.94):vec3(.82,.36,.48),vec3(.20,.42,.27),sst(.44,.30,fl)));
+  lay(ell(q,fc+vec2(.02,.12),vec2(.215,.185))+(min(pk,1.3)-.7)*.035,po);
   lay(ARMS(.17,.055,.044,.10,1.02),c1*.85);
  }else if(kind==7.){ // a child with a balloon
   H=vec2(0,1.44);hr=.185;
