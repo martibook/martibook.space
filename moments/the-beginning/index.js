@@ -2,7 +2,7 @@
 // What the stage expects from a moment is described in stage/stage.js.
 import {restart} from '../../stage/stage.js';
 import {soundTime,soundOn} from '../../stage/sound.js';
-import {CLOSE,CUT,OPEN} from './timing.js';
+import {CUT,OPEN} from './timing.js';
 import {createStreet} from './street.js';
 import {createHole} from './hole.js';
 import {createSound} from './sound.js';
@@ -20,7 +20,7 @@ export default function theBeginning(parts){
     },
     prepare(T,still){street.make(still?1e9:T>=CUT&&T<OPEN?3:1,still||street.PASSES,!!still)},
     draw(T,dt){
-      if(T<CLOSE)return{expo:hole.draw(Math.max(0,T),dt),day:T>=OPEN?1:0};
+      if(T<CUT)return{expo:hole.draw(Math.max(0,T),dt),day:0};
       if(T>=OPEN)return{expo:street.draw(T-OPEN,dt),day:1};
     },
     move(T){if(T>OPEN)street.touched()},
