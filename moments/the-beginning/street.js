@@ -116,7 +116,7 @@ export function createStreet(parts){
   // Now and then someone goes in or comes out, one at a time through each door
   function visits(dt){
     for(const o of doors){
-      if(o.busy||(o.wait-=dt)>0)continue;
+      if(o.busy||o.closed||(o.wait-=dt)>0)continue;
       const street=[o.side*o.street,o.z],step=[o.side*(o.X-.15),o.z],back=[o.side*(o.X+1.7),o.z+.3];
       const near=people.filter(p=>!p.boss&&!p.leads&&!p.path&&p.hold<=0&&p.v>.3&&p.kind!=8&&p.z>2.4&&p.z<o.z+7&&(o.z-p.z)*p.d>-.5&&p.x*o.side>-1.5);
       let p;
@@ -138,23 +138,30 @@ export function createStreet(parts){
   }
   build();
 
-  const px=(x,y,z,f)=>[w/2+(x-sway)*f/z*h/2, h/2-((y-EYE)*f/z+TILT)*h/2];
+  // where a point of the street is on the page; side: how far the picture is moved sideways
+  let side=0;
+  const px=(x,y,z,f)=>[w/2+((x-sway)*f/z-side)*h/2, h/2-((y-EYE)*f/z+TILT)*h/2];
   function lightUp(o,f,t,dt){
     const[a,b]=px(o.x,o.y,o.z,f);
     if(clock-hand.moved<.5&&Math.hypot(a-mouse.x,b-mouse.y)<Math.max(110,Math.min(w,h)*.2))o.lit+=dt*1.6;
     if(t>o.wait*(hand.ever?1.4:1))o.lit+=dt*.46;
     o.lit=cl(o.lit);
   }
-  function drawStreet(t,dt){
-    const f=lens();let sum=0;
+  // scene: only while someone looks into, or walks into, the open house (see room.js). It brings its own picture of the houses,
+  // and the place the eyes are at
+  function drawStreet(t,dt,scene){
+    const f=lens(),eye=scene?.eye;let sum=0;side=scene?.pan||0;
     for(const o of shops){lightUp(o,f,t,dt);sum+=o.lit}
     amb+=(dawn(t,sum)-amb)*Math.min(1,dt*2.4);
     // the eye takes its time to focus: first what is close by, then further and further down the street
     const s=ease(cl(t/15));ap=lerp(2.6,.50,s);zf=1/lerp(1/2.6,1/7.5,ease(cl(t/11)));
-    const want=calm?0:(hand.ever?(mouse.x/w-.5)*.16:0)+Math.sin(clock*.17)*.08;sway+=(want-sway)*dt*.6;
-    const common=U=>{gl.uniform2f(U.R,tw,th);gl.uniform1f(U.T,clock);gl.uniform1f(U.fov,f);gl.uniform1f(U.amb,amb);gl.uniform1f(U.zf,zf);gl.uniform1f(U.ap,ap);gl.uniform1f(U.sway,sway);if(U.HA)gl.uniform4fv(U.HA,HAf);if(U.HB)gl.uniform4fv(U.HB,HBf);if(U.HC)gl.uniform3fv(U.HC,HCf);if(U.HD)gl.uniform3fv(U.HD,HDf);if(U.wide)gl.uniform1f(U.wide,WIDE);if(U.PA)gl.uniform1i(U.PA,1);if(U.PS)gl.uniform1i(U.PS,2);if(U.lit)gl.uniform1fv(U.lit,shops.map(o=>ease(o.lit)))};
+    const want=calm?0:(hand.ever?(mouse.x/w-.5)*.16:0)+Math.sin(clock*.17)*.08;sway+=((eye?0:want)-sway)*dt*(eye?1.6:.6);
+    if(eye){ap=lerp(ap,eye.ap,scene.mixed);zf=eye.zf}
+    const common=U=>{gl.uniform2f(U.R,tw,th);gl.uniform1f(U.T,clock);gl.uniform1f(U.fov,f);gl.uniform1f(U.amb,amb);gl.uniform1f(U.zf,zf);gl.uniform1f(U.ap,ap);gl.uniform1f(U.sway,sway);if(U.HA)gl.uniform4fv(U.HA,HAf);if(U.HB)gl.uniform4fv(U.HB,HBf);if(U.HC)gl.uniform3fv(U.HC,HCf);if(U.HD)gl.uniform3fv(U.HD,HDf);if(U.wide)gl.uniform1f(U.wide,WIDE);if(U.PA)gl.uniform1i(U.PA,1);if(U.PS)gl.uniform1i(U.PS,2);if(U.lit)gl.uniform1fv(U.lit,shops.map(o=>ease(o.lit)));scene?.set(U,sway)};
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,making.A);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,making.S);gl.activeTexture(gl.TEXTURE0);
-    common(quadPass(street));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    if(!scene||scene.mixed<1){common(quadPass(street));gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+    scene?.paint(sway,making,WIDE);
+    const things=scene?.mixed?scene.things:thing;
 
     const all=[];
     for(const o of trees){lightUp(o,f,t,dt);if(amb<.012)continue;
@@ -188,13 +195,27 @@ export function createStreet(parts){
       const g=[...p.c,p.face<0?1:0],tail=[p.ph,p.up,p.k,p.kind,p.wide*(.45+.55*Math.abs(p.face)),p.tall,p.lean+(p.now>1.4?.05*(p.k>.5?1:-1):0),...p.c2,p.amp];
       all.push([p.x,fade,p.z+90,p.s,...g,3,...tail],[p.x,rise,p.z,p.s,...g,2,...tail]);
     }
-    all.sort((a,b)=>b[2]-a[2]);for(const a of all)if(a[2]>80)a[2]-=90; // shadows lie under everything else
-    gl.useProgram(thing.p);common(thing.u);drawMany(thing,all);
+    if(eye){ // from here on what is far and what is near depends on where one stands
+      const far=a=>(a[0]-eye.p[0])*eye.M[6]+(EYE-eye.p[1])*eye.M[7]+((a[2]>80?a[2]-90:a[2])-eye.p[2])*eye.M[8],seen=all.filter(a=>a[2]>80||far(a)>.35).map(a=>[a[2]>80?1e3+far(a):far(a),a]);
+      seen.sort((a,b)=>b[0]-a[0]);all.length=0;for(const[,a]of seen)all.push(a);
+    }else all.sort((a,b)=>b[2]-a[2]);
+    for(const a of all)if(a[2]>80)a[2]-=90; // shadows lie under everything else
+    gl.useProgram(things.p);common(things.u);drawMany(things,all);
     return .74;
   }
 
+  // the open house on the left: where its doorway is on the page, and whether people go in and out
+  const FRONT=[[-4.35,.12,4.10],[-4.35,2.35,4.10],[-3.42,.12,5.40],[-3.42,2.35,5.40]];
+  function doorway(){const q=FRONT.map(([x,y,z])=>px(x,y,z,lens()));const X=q.map(a=>a[0]),Y=q.map(a=>a[1]);return[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]}
+  function keepClear(clear){
+    const o=doors[0],p=o.busy;if(clear==!!o.closed)return;
+    o.closed=clear;o.wait=R(8,16);if(!clear||!p||p.out)return;
+    // someone who was just going in turns round and comes out again
+    p.out=true;p.path=[[o.side*o.street,o.z]];
+  }
+
   return{
-    draw:drawStreet, make:makeStreet, PASSES,
+    draw:drawStreet, doorway, keepClear, lens, make:makeStreet, PASSES,
     begin(){build();amb=0;hand.ever=false;hand.moved=-99},
     touched(){hand.moved=clock;hand.ever=true},
     // false while there is nothing to see yet

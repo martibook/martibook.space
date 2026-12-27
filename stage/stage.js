@@ -3,7 +3,7 @@
 // A moment is a function. It is called with its parts (see createParts in canvas.js) and returns:
 //   begin()          start from the first second
 //   draw(T,dt)       paint second T; T is -1 until the moment begins. Returns {expo,day}, or nothing for a black picture
-//   ready(T)         does a click or tap do something now?
+//   ready(T,first,key) does a click or tap do something now? first: it is the touch that brings in the sound; key: it is a key
 //   tap()            what it does
 // and, only if it needs them:
 //   sound            {setup(),sound(at)}: make the instruments once; play from second at
@@ -64,7 +64,7 @@ const touch=()=>{first=!heard&&!touched;touched=true;if(!heard)wake(time)};
 for(const k of['pointerup','touchend','click'])addEventListener(k,()=>{if(!heard)wake(time)});
 addEventListener('pointerdown',e=>{downX=e.clientX;downY=e.clientY;downAt=performance.now();touch()});
 cv.addEventListener('click',e=>{ // a stroke across the street makes the plants sway; only a real tap counts
-  if(moment?.ready(T)&&!first&&(!e.detail||Math.hypot(e.clientX-downX,e.clientY-downY)<10&&performance.now()-downAt<600))moment.tap();
+  if(moment?.ready(T,first)&&(!e.detail||Math.hypot(e.clientX-downX,e.clientY-downY)<10&&performance.now()-downAt<600))moment.tap();
 });
-addEventListener('keydown',e=>{if(e.repeat)return;touch();if((e.key=='Enter'||e.key==' ')&&moment?.ready(T)&&!first){e.preventDefault();moment.tap()}});
+addEventListener('keydown',e=>{if(e.repeat)return;touch();if((e.key=='Enter'||e.key==' ')&&moment?.ready(T,first,true)){e.preventDefault();moment.tap()}});
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
