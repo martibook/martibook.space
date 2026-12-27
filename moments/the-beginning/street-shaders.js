@@ -288,7 +288,7 @@ vec3 indoors(int j,vec3 q,vec3 n,float m){
  if(m==21.)return vec3(.42,.24,.19)*(.8+.3*fine);
  if(m==22.)return mix(vec3(.10,.30,.14),j==1?vec3(.95,.84,.82):vec3(.92,.92,.97),sst(.40,.52,ns(t*19.)));
  if(m==23.)return vec3(1.25,1.12,1.06);
- if(m==24.)return mix(vec3(.66,.20,.32),vec3(.86,.85,.88),j==1?.95:step(.5,fract(r_*4.7)))*(.85+.25*fine);
+ if(m==24.)return (j==1?vec3(.21,.33,.51):mix(vec3(.66,.20,.32),vec3(.86,.85,.88),step(.5,fract(r_*4.7))))*(.85+.25*fine);
  if(m==25.)return j==1?vec3(.66,.82,.80):vec3(.22,.42,.72);
  if(m==26.){vec2 u=q.zy-vec2(-1.05,1.62);if(max(abs(u.x)-.24,abs(u.y)-.30)>0.)return vec3(.88);return mix(mix(vec3(.16,.44,.46),vec3(.36,.62,.50),fine),mix(vec3(.93,.72,.74),vec3(.45,.66,.92),sst(-.05,.28,u.y)),sst(-.02,.02,u.y+.05*sin(u.x*13.)));}
  if(n.y>.7)return vec3(.52,.34,.27)*(.74+.40*h1(floor(q.z*7.)*3.1+float(j)))*(.86+.24*fine);

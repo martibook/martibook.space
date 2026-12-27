@@ -75,12 +75,12 @@ vec3 indoors(int j,vec3 q,vec3 n,float m,out float shine){
  if(m==39.){shine=.8;return vec3(.42,.44,.48);}
  if(m==31.)return vec3(1.9,1.72,1.62);
  if(m==23.)return vec3(.92,.88,.86);
- if(m==24.){float a=atan(t.z,t.x),w=.5+.5*sin(r_*420.),v=.5+.5*sin(a*170.+step(.5,w)*3.14);return mix(vec3(.84,.83,.83),vec3(.56,.64,.72),sst(.004,.0,abs(r_-.79)-.012))*(.74+.18*w+.14*v);}
+ if(m==24.){float a=atan(t.z,t.x),w=.5+.5*sin(r_*420.),v=.5+.5*sin(a*170.+step(.5,w)*3.14);return mix(vec3(.21,.33,.51),vec3(.80,.85,.92),sst(.004,.0,abs(r_-.79)-.012))*(.74+.18*w+.14*v);}
  if(m==25.){shine=1.;return vec3(1.02,1.36,1.32);}
  if(m==27.)return vec3(.93,.93,.935);
  if(m==30.)return garden((q-PANE).xy);
  if(m==34.){shine=.2;return vec3(.86,.86,.88)*(.95+.06*fine);}
- if(m==35.)return vec3(.70,.16,.24);
+ if(m==35.)return vec3(.10,.32,.80);
  if(m==36.)return vec3(.72,.56,.44);
  if(n.y>.7){ // floorboards, each with a grain of its own
   float b=floor(q.z/.135),s=h1(b*3.1+7.),l=floor(q.x/1.3+s*3.),h=h1(b*5.7+l*13.);vec2 f=vec2(fract(q.x/1.3+s*3.),fract(q.z/.135));
