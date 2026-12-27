@@ -147,7 +147,7 @@ export function createRoom(parts,street,sound){
   }
   async function leave(){ // the picture slowly goes dark, and then one is back in the street
     state='dark';desk.style.pointerEvents='none';sound.walls(0,DARK/1000*1.6);dark.style.opacity=1;await wait(DARK+80);if(gone)return;
-    tidy();mixed=reach()>.05?1:0;pan=panTo;t=0;glow=0;mouse.x=mouse.y=-9999;
+    tidy();mixed=reach()>.05?1:0;pan=panTo;t=0;glow=0;
     dark.style.opacity=0;state='street';
   }
   async function dip(){ // without the walk: for those who asked for little motion, or when the film cannot be shown
