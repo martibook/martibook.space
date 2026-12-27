@@ -69,14 +69,14 @@ vec3 indoors(int j,vec3 q,vec3 n,float m,out float shine){
  vec3 t=q-TABLE;float r_=length(t.xz),X=abs(n.x)>.7?q.z:q.x;
  if(m==21.){float g=t.y>.70?grain(vec2(dot(t.xz,vec2(.6,.8)),dot(t.xz,vec2(-.8,.6))),1.):grain(vec2(t.y*.9,atan(t.z,t.x)*.05),2.);shine=.55;return mix(vec3(.20,.085,.055),vec3(.50,.27,.17),g)*.95;}
  if(m==28.){vec2 g_=abs(n.y)>.7?q.xz:vec2(q.y,X);shine=.25;return mix(vec3(.62,.66,.72),vec3(.80,.83,.87),grain(g_,4.));}
- if(m>=40.){float i=m-40.,h=h1(i*7.7);vec3 c=h<.46?vec3(.95,.92,.91):h<.74?vec3(.96,.68,.62):vec3(.90,.38,.34); // white, with a few in coral
+ if(m>=40.){float i=m-40.,h=h1(i*7.7);vec3 c=h<.40?vec3(.94,.93,.96):h<.74?vec3(.74,.64,.94):vec3(.52,.40,.82); // white, with a few in coral
   vec3 f_=t-vec3(PV.x*.27,.988,PV.y*.27)-spot(i)*vec3(.150,.175,.150);return c*mix(.52,1.08,sst(.018,.062,length(f_)))*(.9+.2*fine);}
  if(m==37.)return mix(vec3(.07,.20,.08),vec3(.24,.44,.18),ns(q*60.));
  if(m==39.){shine=.8;return vec3(.42,.44,.48);}
  if(m==31.)return vec3(1.9,1.72,1.62);
  if(m==23.)return vec3(.92,.88,.86);
  if(m==24.){float a=atan(t.z,t.x),w=.5+.5*sin(r_*420.),v=.5+.5*sin(a*170.+step(.5,w)*3.14);return mix(vec3(.21,.33,.51),vec3(.80,.85,.92),sst(.004,.0,abs(r_-.79)-.012))*(.74+.18*w+.14*v);}
- if(m==25.){shine=1.;return vec3(1.02,1.36,1.32);}
+ if(m==25.){shine=1.;return vec3(1.45,1.40,1.38);}
  if(m==27.)return vec3(.93,.93,.935);
  if(m==30.)return garden((q-PANE).xy);
  if(m==34.){shine=.2;return vec3(.86,.86,.88)*(.95+.06*fine);}
