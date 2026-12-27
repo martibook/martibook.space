@@ -1,4 +1,5 @@
 // The street on a clear day: walls, shops, stone and sky, all seen through a wide-open lens. The sun stands high, ahead and to the right.
+import {FILM_AT} from './room-shaders.js';
 export const LENS=`
 uniform vec2 R;uniform float T,fov,amb,zf,ap,sway,lit[32];
 // every house: HA = where it begins and ends along the street, how far out it stands, height of its eaves
@@ -351,20 +352,35 @@ void main(){
 export const THING_V=`
 layout(location=0)in vec2 q;layout(location=1)in vec4 A;layout(location=2)in vec4 B;layout(location=3)in vec4 C;layout(location=4)in vec4 D;layout(location=5)in vec4 E;
 out vec2 w,uv,gp;flat out vec4 b,k,m,e2;flat out float bl,z,sz,sunny,soft;
+#ifdef WALK
+uniform vec3 cam;uniform mat3 M;uniform float tilt,pan;
+#endif
 void main(){
- z=A.z;sz=A.w;b=B;k=C;m=D;e2=E;bl=coc(z)*z/fov*.58;
+#ifdef WALK
+ vec3 cp=transpose(M)*(vec3(A.x,EYE,A.z)-cam);z=max(cp.z,.05); // seen from anywhere on the way into the house
+#else
+ z=A.z;
+#endif
+ sz=A.w;b=B;k=C;m=D;e2=E;bl=coc(z)*z/fov*.58;
  soft=max(0.,coc(z)-.06)*z/fov*.58/sz; // how far the inner pattern has to melt while the eye is still finding its focus; 0 once it has
  vec2 half_=vec2(sz+bl),mid=vec2(0);
  if(C.x==2.||C.x==3.)bl=min(bl,.26);
  if(C.x>=4.){bl=min(bl,.24+min(.4*soft*sz,.16));half_=(D.x<2.5?vec2(1.62,2.05):vec2(1.05,.86))*sz+bl*1.2;mid.y=(D.x<2.5?1.98:.80)*sz;}
  if(C.x==2.||C.x==3.){float big=D.x==6.||D.x==7.||D.x==10.?1.:0.;half_=vec2(.62*max(1.,D.y)+.16+big*.34*D.y,1.34*D.z)*sz+bl*(1.2+big*.9);mid.y=1.24*D.z*sz;}
- uv=q;w=mid+q*half_;vec2 s=w;gp=vec2(0);sunny=sunAt(vec3(A.x,1.2,z),.5)*litAt(z,0.);
- if(C.x==2.)sunny*=1.-sst(0.,.7,abs(A.x)-HA[houseAt(z,A.x>0.?16:0)].z); // no sun once inside a house
+ uv=q;w=mid+q*half_;vec2 s=w;gp=vec2(0);sunny=sunAt(vec3(A.x,1.2,A.z),.5)*litAt(A.z,0.);
+ if(C.x==2.)sunny*=1.-sst(0.,.7,abs(A.x)-HA[houseAt(A.z,A.x>0.?16:0)].z); // no sun once inside a house
  if(C.x==3.||C.x==5.){ // a shadow lies on the stone, falling towards the viewer and to the left
   if(C.x==3.)sunny=1.-A.y; // it fades as someone reaches a doorstep
-  gp=vec2(A.x+s.x-s.y*SUNX,max(z-s.y*SUNZ,.6));
+  gp=vec2(A.x+s.x-s.y*SUNX,max(A.z-s.y*SUNZ,.6));
+#ifdef WALK
+  vec3 g3=transpose(M)*(vec3(gp.x,0.,gp.y)-cam);gp.y=max(g3.z,.05);gl_Position=vec4((g3.x*fov-pan*g3.z)*R.y/R.x,g3.y*fov+tilt*g3.z,0,g3.z);return;
+#endif
   gl_Position=vec4((gp.x-sway)*fov*R.y/R.x,-EYE*fov+TILT*gp.y,0,gp.y);return;}
+#ifdef WALK
+ vec2 g=(cp.xy+vec2(0,A.y-EYE)+s)*fov/z+vec2(-pan,tilt);
+#else
  vec2 g=(A.xy+s-vec2(sway,EYE))*fov/z;g.y+=TILT;
+#endif
  gl_Position=vec4(g.x*R.y/R.x,g.y,0,1);
 }`;
 // ... and how each of them is painted
@@ -376,12 +392,28 @@ float ell(vec2 p,vec2 c,vec2 r){vec2 q=(p-c)/r;return (length(q)-1.)*min(r.x,r.y
 float sm(float a,float c,float t){float h=clamp(.5+.5*(c-a)/t,0.,1.);return mix(c,a,h)-t*h*(1.-h);}
 // lay one patch of paint over what is already there
 void lay(float d,vec3 c){d*=sz;float a=sst(B1,-B1,d);pre=mix(pre,c,a);al=a+al*(1.-a);edge=min(edge,d);}
+#ifdef WALK
+`+FILM_AT+`
+#else
 uniform sampler2D PA,PS;uniform float wide;
+#endif
 float fade(float f){float g=soft*f*.6;return exp(-g*g);} // what is left of a pattern with f patches to a metre
+#ifdef WALK
+float clear_(vec2 q){return 1.-sst(.10,.22,depthAt(q)*z-1.);}
+#else
 float clear_(vec2 q){q=q*vec2(R.y/R.x,1.)/wide*.5+.5;float w_=texture(PA,q).a/max(texture(PS,q).a,1e-3);return 1.-sst(.004,.016,w_-1./z);}
-float inFront(){vec2 q=(gl_FragCoord.xy*2.-R)/R.y;q.x+=sway*fov/z;if(soft<=0.)return clear_(q);
+#endif
+float inFront(){vec2 q=(gl_FragCoord.xy*2.-R)/R.y;
+#ifndef WALK
+ q.x+=sway*fov/z;
+#endif
+ if(soft<=0.)return clear_(q);
  float r=min((coc(z)-.06)*.26,.12),a=0.,j=h1(dot(gl_FragCoord.xy,vec2(.0671,.5837)))-.5;for(float i=-4.;i<5.;i++)a+=clear_(q+vec2((i+j)*.25*r,0.))*(5.-abs(i));return a/25.;} // a blurred wall hides things with a blurred edge
+#ifdef WALK
+void shadow(float a){float s=sunAtFilm((gl_FragCoord.xy*2.-R)/R.y)*litAt(4.5,0.);a*=.66*s*exp(-gp.y*.017)*sst(.7,1.6,gp.y);o=vec4(vec3(.055,.085,.16)*amb*a,a);}
+#else
 void shadow(float a){vec2 q=(gl_FragCoord.xy*2.-R)/R.y;q.x+=sway*fov/max(gp.y,.5);vec4 t_=texture(PS,q*vec2(R.y/R.x,1.)/wide*.5+.5);float s=clamp(dot(t_.rgb/max(t_.a,1e-3),vec3(.33))/.42,0.,1.)*litAt(gp.y,0.);a*=.66*s*exp(-gp.y*.017)*sst(.7,1.6,gp.y);o=vec4(vec3(.055,.085,.16)*amb*a,a);}
+#endif
 void main(){
  float fog=exp(-z*.011);
  vec2 p=w/sz;seed=k.w*57.;

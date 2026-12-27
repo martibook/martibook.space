@@ -4,10 +4,11 @@ import {R,lerp,calm} from '../../stage/tools.js';
 import {CUT,RUSH,BEATS} from './timing.js';
 
 export function createSound(){
-  let wet,hum,humF,wind,windF,tones=[],song,playing;
+  let wet,hum,humF,wind,windF,tones=[],song,playing,wall;
   // the guitar that belongs to the street; 48 seconds that join into a loop
   const guitar=fetch(new URL('guitar.mp3',import.meta.url)).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).catch(e=>{console.error('guitar',e);return null});
   function setup(){ // everything that makes sound, set up once
+    wall=null;
     // a long, large room around everything
     wet=ac.createGain();const room=ac.createConvolver(),rl=ac.sampleRate*5,rb=ac.createBuffer(2,rl,ac.sampleRate);
     for(let c=0;c<2;c++){const d=rb.getChannelData(c);for(let i=0;i<rl;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/rl,3.2)}
@@ -41,8 +42,16 @@ export function createSound(){
   function play(){ // the guitar comes in together with the picture of the street
     if(!song||playing)return;
     const n=ac.currentTime,s=keep(ac.createBufferSource()),g=ac.createGain();
-    s.buffer=song;s.loop=true;s.loopStart=.5;s.loopEnd=48.5;s.connect(g);g.connect(out);
+    s.buffer=song;s.loop=true;s.loopStart=.5;s.loopEnd=48.5;s.connect(g);g.connect(wall?wall.f:out);
     g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(1,n+2.5);s.start(n,.5);playing={s,g};
   }
-  return{setup,sound,play};
+  // walls: 0 = out in the street, 1 = inside, where the guitar comes in softly through the open door. sec: how long the change takes
+  function walls(k,sec){
+    if(!ac||!out)return;
+    if(!wall){if(!k)return;const f=ac.createBiquadFilter(),v=ac.createGain();f.type='lowpass';f.Q.value=.3;f.frequency.value=18000;f.connect(v);v.connect(out);wall={f,v};
+      if(playing){playing.g.disconnect();playing.g.connect(f)}}
+    const n=ac.currentTime;
+    for(const[p,to]of[[wall.f.frequency,k?1500:18000],[wall.v.gain,k?.36:1]]){p.cancelScheduledValues(n);p.setValueAtTime(p.value,n);p.exponentialRampToValueAtTime(to,n+sec)}
+  }
+  return{setup,sound,play,walls};
 }
