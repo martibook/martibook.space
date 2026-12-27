@@ -1,17 +1,16 @@
-// The black hole. Lengths are in units of its own radius; each pixel's light ray is bent by gravity step by step.
+// The black hole. Lengths are in units of its own radius. No disk and no rings of light, only stars and the dark.
 export const HOLE=`
 uniform vec2 R;uniform float T,dist,elev,roll,fov;uniform vec2 lean;out vec4 o;
-float streak(float r,float a,float w){
- float t=0.,k=.5;for(int i=0;i<4;i++){float s=exp2(float(i));t+=k*ns(vec3(r*3.1*s+w,cos(a)*1.7*s,sin(a)*1.7*s));k*=.55;}return t;}
 vec3 stars(vec3 d){
  vec3 c=vec3(0);
- for(int i=0;i<4;i++){float fi=float(i);vec3 q=d*(i==0?17.:i==1?40.:i==2?72.:115.),id=floor(q);float h=h3(id+fi*31.),lim=i==0?.972:i==1?.955:i==2?.93:.90;
+ for(int i=0;i<5;i++){float fi=float(i);vec3 q=d*(i==0?17.:i==1?38.:i==2?66.:i==3?104.:150.),id=floor(q);float h=h3(id+fi*31.),lim=i==0?.960:i==1?.925:i==2?.88:i==3?.84:.80;
   if(h>lim){vec3 f=fract(q)-.5+(vec3(h1(h*77.),h1(h*131.),h1(h*193.))-.5)*.45;float k=(h-lim)/(1.-lim),r2=dot(f,f);
-   float b=i==0?exp(-r2*230.)*.75+exp(-r2*42.)*.11:exp(-r2*(i==1?64.:i==2?34.:24.));
-   c+=b*mix(vec3(.55,.72,1),vec3(.94,.94,1),h1(h*91.))*(i==0?.45+.8*k:i==1?.22+1.1*k*k:i==2?.12+.5*k*k:.06+.20*k)*(.82+.18*sin(T*.5+h*900.));}}
+   float b=i==0?exp(-r2*230.)*.75+exp(-r2*42.)*.11:exp(-r2*(i==1?64.:i==2?38.:26.));
+   c+=b*mix(vec3(.55,.72,1),vec3(.96,.94,.98),h1(h*91.))*(i==0?.45+.9*k:i==1?.22+1.2*k*k:i==2?.12+.6*k*k:i==3?.07+.30*k*k:.04+.16*k)*(.82+.18*sin(T*.5+h*900.));}}
+ // a wide band of distant light, soft and without any lines
  vec3 n=normalize(vec3(.35,.86,.36));float g=dot(d,n);
  float m=ns(d*3.+4.)*.6+ns(d*8.)*.4,l=ns(d*5.+9.)*.6+ns(d*17.)*.4;
- c+=exp(-g*g*22.)*(m*m)*mix(vec3(.05,.07,.13),vec3(.09,.12,.19),m)*sst(.2,.75,l)*1.2;
+ c+=exp(-g*g*9.)*(m*m)*mix(vec3(.05,.07,.15),vec3(.09,.12,.21),m)*sst(.2,.75,l)*1.5;
  return c;}
 void main(){
  vec2 u=(gl_FragCoord.xy*2.-R)/R.y;
@@ -19,42 +18,9 @@ void main(){
  vec3 p=dist*vec3(0,sin(elev),-cos(elev));
  vec3 f=normalize(-p),x=normalize(cross(vec3(0,1,0),f)),y=cross(f,x);
  vec3 v=normalize(f*fov+x*u.x+y*u.y);
- vec3 cx=cross(p,v);float hh=dot(cx,cx);
- vec3 c=vec3(0);float a=1.,turns=0.;bool eaten=false;
- p+=v*.05*h1(dot(gl_FragCoord.xy,vec2(.131,.717)));
- for(int i=0;i<190;i++){
-  float r=length(p);
-  if(r<1.){eaten=true;break;}
-  if(r>24.&&dot(p,v)>0.)break;
-  float s=r*(r<2.2?.042:r<5.?.07:.1);
-  v-=1.5*hh*p/(r*r*r*r*r)*s;
-  vec3 q=p+v*s;
-  // thin glowing gas just above and below the disk
-  float fr=length(p.xz),band=sst(2.3,3.6,fr)*sst(13.,5.,fr);
-  c+=a*vec3(.16,.40,1.)*band*exp(-abs(p.y)*16./fr)*s*.035/(.3+fr*.12);
-  if(p.y*q.y<0.){
-   vec3 d=mix(p,q,p.y/(p.y-q.y));float e=length(d.xz);
-   if(e>2.35&&e<14.){
-    float an=atan(d.z,d.x),w=.95*pow(e,-1.5),cyc=26.,k1=fract(T/cyc),k2=fract(T/cyc+.5);
-    float n1=streak(e,an+w*k1*cyc,floor(T/cyc)*7.),n2=streak(e,an+w*k2*cyc,floor(T/cyc+.5)*7.+3.);
-    float n=mix(n1,n2,abs(k1*2.-1.));
-    float fine=ns(vec3(e*26.,cos(an+w*k1*cyc)*2.,sin(an+w*k1*cyc)*2.));
-    n=mix(n,.62,min(turns*.45,1.));fine=mix(fine,.5,min(turns*.6,1.));turns+=1.;
-    n=sst(.26,.8,n);n=n*n*(.7+.6*fine);
-    float edge=sst(2.35,2.9,e)*sst(14.,6.5,e);
-    vec3 go=vec3(-d.z,0,d.x)/e;float be=min(.52,.62/sqrt(e-1.)); // the gas orbits at near light speed
-    float dp=sqrt(1.-be*be)/(1.-be*dot(go,normalize(-v)))*sqrt(1.-1./e);
-    float heat=pow(3./e,1.35);
-    vec3 col=mix(vec3(.045,.17,.62),vec3(.60,.80,1.),clamp(heat*dp*1.1,0.,1.));
-    float al=clamp(edge*(.34+n*1.25),0.,1.);
-    c+=a*al*col*heat*pow(dp,2.6)*(.45+n*4.6);
-    a*=1.-al*.93;
-    if(a<.02)break;
-   }}
-  p=q;
- }
- if(!eaten)c+=a*stars(normalize(v));
- o=vec4(c,1);
+ // light that comes closer than this never gets out: the hole is only the place where the stars are missing
+ vec3 cx=cross(p,v);
+ o=vec4(stars(v)*sst(6.4,8.6,dot(cx,cx)),1);
 }`;
 
 // Stars close to the viewer. They pass slowly during the fall; in the last moment they are pulled into lines.
