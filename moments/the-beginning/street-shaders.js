@@ -122,7 +122,7 @@ void furnish(int j,vec3 q){ // a table with flowers, a lamp above it, a picture 
  vec3 f_=t-vec3(0,1.13,0);U((length(f_/vec3(1.,.85,1.))-.23-.07*ns(f_*11.))*.7,22.);
  U(max(abs(length(t-vec3(0,1.72,0))-.20)-.012,1.70-t.y),23.);U(length(t-vec3(0,1.76,0))-.085,23.);U(max(r_-.008,1.9-t.y),21.);
  U(max(r_-.85,abs(t.y-.008)-.010),24.);
- float wx=j==1?4.05:4.35,pz=j==1?-1.15:-1.05;U(b3(q-vec3(wx,1.62,pz),vec3(.03,.36,.30)),26.);
+ if(j!=1)U(b3(q-vec3(4.35,1.62,-1.05),vec3(.03,.36,.30)),26.);
 }
 
 void house(int j,vec3 q){
@@ -286,15 +286,16 @@ vec3 skin(int j,vec3 q,vec3 n,float m,float px,out float gloss){
 vec3 indoors(int j,vec3 q,vec3 n,float m){
  vec3 t=q-nook(j);float fine=ns(q*17.),r_=length(t.xz);
  if(m==21.)return vec3(.42,.24,.19)*(.8+.3*fine);
- if(m==22.)return mix(vec3(.10,.30,.14),j==1?vec3(.92,.50,.62):vec3(.92,.92,.97),sst(.40,.52,ns(t*19.)));
+ if(m==22.)return mix(vec3(.10,.30,.14),j==1?vec3(.90,.85,.96):vec3(.92,.92,.97),sst(.40,.52,ns(t*19.)));
  if(m==23.)return vec3(1.25,1.12,1.06);
- if(m==24.)return mix(j==1?vec3(.16,.30,.58):vec3(.66,.20,.32),vec3(.86,.85,.88),step(.5,fract(r_*4.7)))*(.85+.25*fine);
- if(m==25.)return vec3(.22,.42,.72);
- if(m==26.){vec2 u=q.zy-vec2(j==1?-1.15:-1.05,1.62);if(max(abs(u.x)-.24,abs(u.y)-.30)>0.)return vec3(.88);return mix(mix(vec3(.16,.44,.46),vec3(.36,.62,.50),fine),mix(vec3(.93,.72,.74),vec3(.45,.66,.92),sst(-.05,.28,u.y)),sst(-.02,.02,u.y+.05*sin(u.x*13.)));}
+ if(m==24.)return (j==1?vec3(.21,.33,.51):mix(vec3(.66,.20,.32),vec3(.86,.85,.88),step(.5,fract(r_*4.7))))*(.85+.25*fine);
+ if(m==25.)return j==1?vec3(.90,.89,.92):vec3(.22,.42,.72);
+ if(m==26.){vec2 u=q.zy-vec2(-1.05,1.62);if(max(abs(u.x)-.24,abs(u.y)-.30)>0.)return vec3(.88);return mix(mix(vec3(.16,.44,.46),vec3(.36,.62,.50),fine),mix(vec3(.93,.72,.74),vec3(.45,.66,.92),sst(-.05,.28,u.y)),sst(-.02,.02,u.y+.05*sin(u.x*13.)));}
  if(n.y>.7)return vec3(.52,.34,.27)*(.74+.40*h1(floor(q.z*7.)*3.1+float(j)))*(.86+.24*fine);
  if(n.y<-.7)return vec3(.88);
+ if(j==1&&n.z>.7&&abs(q.x-2.10)<1.75&&q.y<2.22){float y=q.y-1.19;return abs(abs(q.x-2.10)-.60)<.02?vec3(.88):y<-.80?vec3(.80):mix(vec3(.46,.64,.32),mix(vec3(.74,.88,1.05),vec3(.36,.60,1.),sst(0.,.9,y)),sst(.0,.12,y));} // the window
  float X=abs(n.x)>.7?q.z:q.x;if(q.y<nook(j).y+.13)return vec3(.88);
- return (j==1?vec3(.90,.74,.73):vec3(.60,.78,.82))*(1.-.09*step(.5,fract(X*4.)));}
+ return j==1?vec3(.17,.25,.36):vec3(.60,.78,.82)*(1.-.09*step(.5,fract(X*4.)));}
 
 void main(){
  vec2 g_=gl_FragCoord.xy+jit,u=(g_*2.-R)/R.y*wide;u.y-=TILT;vec3 ro=vec3(0,EYE,0),d=normalize(vec3(u,fov));
