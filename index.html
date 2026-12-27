@@ -419,26 +419,27 @@ void main(){
  #define COC(w) (ap*abs((w)-1./zf)*.26+.0010)
  float c0=COC(w),rad=max(c0,COC(1./62.)*step(w,.02)),big=c0;
  for(int i=0;i<6;i++){float a=float(i)*1.0472;vec2 g=q+vec2(cos(a),sin(a))*ap*.03;float wn=texture(PA,UV(g)).a/max(texture(PS,UV(g)).a,1e-3);if(wn>w)big=max(big,COC(wn));}
- big=min(big,.16);vec3 A=vec3(0),S=vec3(0);float n=0.,tw=h1(dot(gl_FragCoord.xy,vec2(.0671,.5837)))*6.283;
+ big=min(big,.16);vec3 A=vec3(0),S=vec3(0);float n=0.,W=0.,tw=h1(dot(gl_FragCoord.xy,vec2(.0671,.5837)))*6.283;
  float N=clamp(floor(big*R.y*1.1),14.,40.);tw*=sst(.012,.030,big);
  for(float i=0.;i<N;i++){
   float f=(i+.5)/N,l=sqrt(f)*big,a=i*2.39996+tw;vec2 g=q+vec2(cos(a),sin(a))*l;
   vec4 pa=texture(PA,UV(g)),ps=texture(PS,UV(g));float m=max(ps.a,1e-3),wn=pa.a/m,cn=wn<w-.004?min(COC(wn),c0*1.02):COC(wn);
-  float k_=sst(l*.86-.0022,l*1.0+.0006-.0022,cn);A+=pa.rgb/m*k_;S+=ps.rgb/m*k_;n+=k_;}
- if(n<.5){vec4 pa=texture(PA,UV(q)),ps=texture(PS,UV(q));A=pa.rgb/max(ps.a,1e-3);S=ps.rgb/max(ps.a,1e-3);n=1.;}
- float z=1./max(w,1e-3),L=mix(litAt(z,0.),litAt(z,16.),sst(-.15,.15,u.x));
+  float k_=sst(l*.86-.0022,l*1.0+.0006-.0022,cn);A+=pa.rgb/m*k_;S+=ps.rgb/m*k_;W+=wn*k_;n+=k_;}
+ if(n<.5){vec4 pa=texture(PA,UV(q)),ps=texture(PS,UV(q));A=pa.rgb/max(ps.a,1e-3);S=ps.rgb/max(ps.a,1e-3);W=w;n=1.;}
+ float z=1./max(W/n,1e-3),L=mix(litAt(z,0.),litAt(z,16.),sst(-.15,.15,u.x));
  o=vec4(A/n*amb+S/n*L,1);
 }</script>
 
 <!-- Everything that stands in the street: paper lanterns, glints, trees, people and their shadows -->
 <script id="thingV" type="x-shader">
 layout(location=0)in vec2 q;layout(location=1)in vec4 A;layout(location=2)in vec4 B;layout(location=3)in vec4 C;layout(location=4)in vec4 D;layout(location=5)in vec4 E;
-out vec2 w,uv,gp;flat out vec4 b,k,m,e2;flat out float bl,z,sz,sunny;
+out vec2 w,uv,gp;flat out vec4 b,k,m,e2;flat out float bl,z,sz,sunny,soft;
 void main(){
  z=A.z;sz=A.w;b=B;k=C;m=D;e2=E;bl=coc(z)*z/fov*.58;
+ soft=max(0.,coc(z)-.06)*z/fov*.58/sz; // how far the inner pattern has to melt while the eye is still finding its focus; 0 once it has
  vec2 half_=vec2(sz+bl),mid=vec2(0);
  if(C.x==2.||C.x==3.)bl=min(bl,.26);
- if(C.x>=4.){bl=min(bl,.24);half_=(D.x<2.5?vec2(1.62,2.05):vec2(1.05,.86))*sz+bl*1.2;mid.y=(D.x<2.5?1.98:.80)*sz;}
+ if(C.x>=4.){bl=min(bl,.24+min(.4*soft*sz,.16));half_=(D.x<2.5?vec2(1.62,2.05):vec2(1.05,.86))*sz+bl*1.2;mid.y=(D.x<2.5?1.98:.80)*sz;}
  if(C.x==2.||C.x==3.){float big=D.x==6.||D.x==7.||D.x==10.?1.:0.;half_=vec2(.62*max(1.,D.y)+.16+big*.34*D.y,1.34*D.z)*sz+bl*(1.2+big*.9);mid.y=1.24*D.z*sz;}
  uv=q;w=mid+q*half_;vec2 s=w;gp=vec2(0);sunny=sunAt(vec3(A.x,1.2,z),.5)*litAt(z,0.);
  if(C.x==3.||C.x==5.){ // a shadow lies on the stone, falling towards the viewer and to the left
@@ -448,7 +449,7 @@ void main(){
  gl_Position=vec4(g.x*R.y/R.x,g.y,0,1);
 }</script>
 <script id="thingF" type="x-shader">
-in vec2 w,uv,gp;flat in vec4 b,k,m,e2;flat in float bl,z,sz,sunny;out vec4 o;
+in vec2 w,uv,gp;flat in vec4 b,k,m,e2;flat in float bl,z,sz,sunny,soft;out vec4 o;
 float B1,al=0.,edge=1e3,seed;vec3 pre=vec3(0);
 float cap(vec2 p,vec2 a,vec2 c,float r,float s){vec2 e=p-a,f=c-a;float h=clamp(dot(e,f)/dot(f,f),0.,1.);return length(e-f*h)-mix(r,s,h);}
 float ell(vec2 p,vec2 c,vec2 r){vec2 q=(p-c)/r;return (length(q)-1.)*min(r.x,r.y);}
@@ -456,7 +457,10 @@ float sm(float a,float c,float t){float h=clamp(.5+.5*(c-a)/t,0.,1.);return mix(
 // lay one patch of paint over what is already there
 void lay(float d,vec3 c){d*=sz;float a=sst(B1,-B1,d);pre=mix(pre,c,a);al=a+al*(1.-a);edge=min(edge,d);}
 uniform sampler2D PA,PS;uniform float wide;
-float inFront(){vec2 q=(gl_FragCoord.xy*2.-R)/R.y;q.x+=sway*fov/z;q=q*vec2(R.y/R.x,1.)/wide*.5+.5;float w_=texture(PA,q).a/max(texture(PS,q).a,1e-3);return 1.-sst(.004,.016,w_-1./z);}
+float fade(float f){float g=soft*f*.6;return exp(-g*g);} // what is left of a pattern with f patches to a metre
+float clear_(vec2 q){q=q*vec2(R.y/R.x,1.)/wide*.5+.5;float w_=texture(PA,q).a/max(texture(PS,q).a,1e-3);return 1.-sst(.004,.016,w_-1./z);}
+float inFront(){vec2 q=(gl_FragCoord.xy*2.-R)/R.y;q.x+=sway*fov/z;if(soft<=0.)return clear_(q);
+ float r=min((coc(z)-.06)*.26,.12),a=0.,j=h1(dot(gl_FragCoord.xy,vec2(.0671,.5837)))-.5;for(float i=-4.;i<5.;i++)a+=clear_(q+vec2((i+j)*.25*r,0.))*(5.-abs(i));return a/25.;} // a blurred wall hides things with a blurred edge
 void shadow(float a){vec2 q=(gl_FragCoord.xy*2.-R)/R.y;q.x+=sway*fov/max(gp.y,.5);vec4 t_=texture(PS,q*vec2(R.y/R.x,1.)/wide*.5+.5);float s=clamp(dot(t_.rgb/max(t_.a,1e-3),vec3(.33))/.42,0.,1.)*litAt(gp.y,0.);a*=.66*s*exp(-gp.y*.017)*sst(.7,1.6,gp.y);o=vec4(vec3(.055,.085,.16)*amb*a,a);}
 void main(){
  float fog=exp(-z*.011);
@@ -465,6 +469,7 @@ void main(){
  if(k.x>3.5){ // things that grow. m = kind, density of blossom, swing;  b = leaf, e2 = blossom
   B1=max(bl,.02)+(k.x>4.5?.07:0.);float kd=floor(m.x+.5),d,light,hole=0.;p.x-=m.z*p.y*p.y*.05+.02*sin(T*.7+seed)*p.y*.4;
   float n1=leaf(p*2.6,seed),n2=leaf(p*7.5+vec2(sin(T*.8+p.y*2.)*.08,0.),seed),n3=leaf(p*19.,seed+3.),spots=clamp(1.-heads(p*(m.x<2.5?6.5:9.)+vec2(0.,.0),seed)*.55+(n1-.5)*.35,0.,1.);
+  n1=mix(.5,n1,fade(2.));n2=mix(.5,n2,fade(7.5));n3=mix(.5,n3,fade(19.));
   vec3 dark=b.rgb*.17,mid=b.rgb,flower=e2.rgb;
   if(kd<2.5){
    if(kd<.5){ // a round crown
@@ -473,7 +478,7 @@ void main(){
    }else if(kd<1.5){ // slim and tall, like a flame
     d=ell(p+vec2(.03*sin(p.y*2.),0.),vec2(0,2.05),vec2(.40*(1.15-.16*p.y),1.85))+(n2-.5)*.26+(n1-.5)*.12;lay(cap(p,vec2(0,.05),vec2(0,.5),.06,.05),vec3(.17,.14,.14));
    }else{ // wide, with hanging branches
-    float str=ns(vec3(p.x*9.,p.y*1.3,seed));d=min(ell(p,vec2(0,2.75),vec2(1.25,.70)),max(ell(p,vec2(0,2.15),vec2(1.30,1.10)),.20-(str-.18)))+(n1-.5)*.5+(n2-.5)*.25;
+    float str=mix(.5,ns(vec3(p.x*9.,p.y*1.3,seed)),fade(9.));d=min(ell(p,vec2(0,2.75),vec2(1.25,.70)),max(ell(p,vec2(0,2.15),vec2(1.30,1.10)),.20-(str-.18)))+(n1-.5)*.5+(n2-.5)*.25;
     lay(cap(p,vec2(-.05,.05),vec2(.02,1.3),.085,.06),vec3(.20,.16,.18));lay(min(cap(p,vec2(.02,1.3),vec2(-.45,2.5),.05,.03),cap(p,vec2(.02,1.3),vec2(.42,2.55),.05,.03)),vec3(.20,.16,.18));hole=.7;}
    light=clamp(.42+.50*p.x+.38*(p.y-2.3)+(n2-.5)*2.0+(n3-.5)*.9,0.,1.);
   }else if(kd<3.5){ // a bush by the wall
@@ -482,12 +487,14 @@ void main(){
    lay(max(abs(p.x)-.24-.10*p.y,abs(p.y-.21)-.21),mix(vec3(.62,.34,.30),vec3(.24,.40,.62),step(.5,h1(seed)))*(.85+.3*p.x));lay(max(abs(p.x)-.31,abs(p.y-.42)-.035),mix(vec3(.68,.40,.35),vec3(.30,.47,.70),step(.5,h1(seed))));
    d=min(ell(p,vec2(0,.72),vec2(.46,.36)),ell(p,vec2(.08,.50),vec2(.44,.18)))+(n2-.5)*.24+(n1-.5)*.12;light=clamp(.4+.6*p.x+.9*(p.y-.6)+(n2-.5)*1.5,0.,1.);
   }else{ // tall stems with spires of flowers
-   float gx=p.x*5.2,ii=floor(gx),fx=(fract(gx)-.5)/5.2+.03*sin(p.y*3.+ii),ht=.75+.70*h1(ii*3.7+seed)-.35*abs(p.x);
-   d=max(abs(p.x)-.62,min(abs(fx)-.013,max(abs(fx)-.050*sst(ht+.02,ht-.45,p.y),max(ht-.55-p.y,p.y-ht))));light=.6+.5*(n2-.5);
+   float gx=p.x*5.2,ii=floor(gx),fx=(fract(gx)-.5)/5.2+.03*sin(p.y*3.+ii),ht=.75+.70*h1(ii*3.7+seed)-.35*abs(p.x);ht=mix(1.05-.35*abs(p.x),ht,fade(5.));
+   d=max(abs(p.x)-.62,min(max(abs(fx)-.013,p.y-ht+.2),max(abs(fx)-.050*sst(ht+.02,ht-.45,p.y),max(ht-.55-p.y,p.y-ht))));light=.6+.5*(n2-.5);
+   d=mix(max(abs(p.x)-.50,p.y-.85+.35*abs(p.x)),d,fade(9.)); // far out of focus the single stems are gone and one soft patch is left
    lay(ell(p,vec2(0,.20),vec2(.66,.26))+(n2-.5)*.2,mix(dark,mid,clamp(n3*1.3-.1,0.,1.)));spots=sst(ht-.62,ht-.50,p.y)*.9+(n3-.5)*.2;}
-  float fl=m.y<.02?0.:sst(.90-.52*m.y,1.02-.50*m.y+bl,spots);
-  lay(d,mix(mix(dark,mid,light),flower*(.52+.62*light),fl));
+  float fl=m.y<.02?0.:sst(.90-.52*m.y,1.02-.50*m.y+bl,spots);fl=mix(kd<4.5?.65*m.y*step(.02,m.y):.8*sst(-.1,.9,p.y),fl,fade(8.));
+  {float a0=al;vec3 p0=pre;lay(d,mix(mix(dark,mid,light),flower*(.52+.62*light),fl));if(kd>4.5){float t_=mix(.5,1.,fade(9.));al=mix(a0,al,t_);pre=mix(p0,pre,t_);}}
   float hl=hole*sst(.56,.68,n2)*sst(-.38,-.02,d);al*=1.-.75*hl;pre*=1.-.75*hl;
+  if(soft>0.){float rim=mix(sst(1.,.72,uv.y)*sst(1.,.80,abs(uv.x)),1.,fade(6.));al*=rim;pre*=rim;}
   if(al<.004)discard;
   if(k.x>4.5){shadow(al*.85);return;}
   float lt=max(sunny,.0);vec3 c=pre*(SUNC*1.12*lt*(.25+light)+AIR*1.05*amb);c=mix(hazeC()*al,c,fog);o=vec4(c,al)*b.a*sst(2.,3.4,z)*inFront();return;}
@@ -514,9 +521,10 @@ void main(){
   lay(sm(cap(q,vec2(0,1.32),vec2(hem,.50),.145,.235),cap(q,vec2(-.12,1.35),vec2(.12,1.35),.075,.075),.06),c1);
   lay(ARMS(.18,.062,.045,.235,.84),c1*.8);lay(cap(q,vec2(-.07,1.43),vec2(.07,1.43),.05,.05),ac);
  }else if(kind==1.){ // a round puffer jacket, thin legs, a wool hat
+  float quilt=mix(.5,sst(.0,.5,abs(fract(q.y*7.)-.5)),fade(9.));
   lay(LEGS(.062,.050,.095,.85),c2);
-  lay(ell(q,vec2(0,1.12),vec2(.285,.31)),c1*(.72+.5*sst(.0,.5,abs(fract(q.y*7.)-.5))));
-  lay(ARMS(.24,.095,.075,.315,.93),c1*(.65+.5*sst(.0,.5,abs(fract(q.y*7.)-.5))));
+  lay(ell(q,vec2(0,1.12),vec2(.285,.31)),c1*(.72+.5*quilt));
+  lay(ARMS(.24,.095,.075,.315,.93),c1*(.65+.5*quilt));
   lay(min(ell(q,vec2(0,1.665),vec2(.112,.082)),length(q-vec2(0,1.775))-.042),ac);hat=true;
  }else if(kind==2.){ // a full skirt that swings
   lay(LEGS(.036,.028,.055,.6),skin*.8);
