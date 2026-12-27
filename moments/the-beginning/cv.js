@@ -1,6 +1,7 @@
 // The sheet of paper on the table: Marti's CV as one long page of real text.
 // The words are never kept in the code. They come from cv/cv.md, the same file the PDF is printed from.
 const SOURCE=new URL('../../cv/cv.md',import.meta.url);
+export const PDF=new URL('../../cv/cv_LUjiyan.pdf',import.meta.url).href;
 const FONT='https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap';
 const LOOK=`
 .cv{box-sizing:border-box;background:#fff;color:#1a1a1a;font:400 14.6px/1.36 "Source Sans 3","Helvetica Neue",Arial,sans-serif;text-align:left;overflow-wrap:break-word;user-select:text;-webkit-user-select:text;-webkit-text-size-adjust:100%}

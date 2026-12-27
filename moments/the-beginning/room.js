@@ -1,5 +1,5 @@
 // A hidden part of the street: the first house on the left stands open, and a click on its door leads inside, to a table with
-// a sheet of paper under the lamp. A click beside the sheet leads back to the street.
+// a sheet of paper under the lamp. A click on the sheet opens the PDF in a new tab, a click beside it leads back to the street.
 //   street -> lead (the view settles) -> walk -> near (the sheet comes closer) -> read -> dark -> street
 // Nothing of this is loaded before the street has long been there. In a window too narrow to show the door, a finger or the
 // mouse can pull the view to the side.
@@ -10,7 +10,7 @@ import {LENS,THING_V,THING_F} from './street-shaders.js';
 import {SHOW,GLOW} from './room-shaders.js';
 import {COMMON} from '../../stage/shaders.js';
 import {createWalk,SHEET,SHEET_W,SHEET_H} from './walk.js';
-import {loadCv} from './cv.js';
+import {loadCv,PDF} from './cv.js';
 
 const OPENS=8, LOADS=12;      // seconds in the street until the door answers, and until its room is loaded
 const NEAR=2600, DARK=1400;   // milliseconds: the sheet coming closer, the light going down on the way out
@@ -18,7 +18,7 @@ const LOOK=`
 .room-desk{position:fixed;inset:0;overflow:hidden;visibility:hidden;outline:0;pointer-events:none;mix-blend-mode:multiply;scrollbar-width:none}
 .room-desk::-webkit-scrollbar{display:none}
 .room-desk>div{position:relative;overflow:hidden}
-.room-desk .cv{position:absolute;top:0;left:0;transform-origin:0 0;opacity:0}
+.room-desk .cv{position:absolute;top:0;left:0;transform-origin:0 0;opacity:0;cursor:pointer}
 .room-table{position:fixed;top:0;left:0;max-width:none;transform-origin:0 0;opacity:0;visibility:hidden;pointer-events:none}
 .room-dark{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity ${DARK}ms ease-in-out}`;
 const file=(tall,name)=>new URL(`room/${tall?'tall':'wide'}-${name}`,import.meta.url).href;
@@ -29,7 +29,7 @@ const WALKING='#define WALK\n';
 export function createRoom(parts,street,sound){
   let state='street',set=null,gone=false;            // set: everything that belongs to one shape of window
   let mixed=0,pan=0,panTo=0,glow=0,rest=0,t=0,since=0; // rest: what is left of a sideways pull when the walk begins
-  let held=null,pressed=null;
+  let held=null,pressed=null;  // pressed: where the press on the desk began, and whether words were marked then
 
   // ---- What lies over the picture: the sheet, the table without it, and the dark ----
   const make=(tag,cls,to=document.body)=>{const e=document.createElement(tag);e.className=cls;to.append(e);return e};
@@ -91,8 +91,15 @@ export function createRoom(parts,street,sound){
   const down=e=>{if(state=='street'&&since>OPENS&&reach()>.05)held={x:e.clientX,pan:panTo,id:e.pointerId}};
   const move=e=>{if(!held||e.pointerId!=held.id||state!='street')return;const dx=e.clientX-held.x;if(Math.abs(dx)<8&&!held.far)return;held.far=true;load();panTo=Math.max(-reach(),Math.min(reach(),held.pan-dx*2/h))};
   const up=()=>{held=null};
-  const click=e=>{if(state=='read'&&!paper?.contains(e.target)&&!paper?.contains(pressed))leave()}; // marking words may end beside the sheet
-  const press=e=>{pressed=e.target};
+  const marked=()=>!getSelection().isCollapsed;
+  const press=e=>{pressed={on:paper?.contains(e.target),x:e.clientX,y:e.clientY,marked:marked()}};
+  const click=e=>{
+    if(state!='read'||!pressed)return;
+    const on=paper.contains(e.target);
+    if(!on&&!pressed.on)return void leave(); // marking words may end beside the sheet
+    // links keep their own way, and marking words or letting them go opens nothing
+    if(on&&pressed.on&&!e.target.closest('a')&&!pressed.marked&&!marked()&&Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)<8)open(PDF,'_blank','noopener');
+  };
   const key=e=>{if(e.key=='Escape'&&state=='read')leave()};
   const resize=()=>{if(state=='read'||state=='near'){const a=lay();put(a.end);hold.style.height=a.high+'px';frameTable(a,true)}panTo=Math.max(-reach(),Math.min(reach(),panTo))};
   cv.addEventListener('pointerdown',down);addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
