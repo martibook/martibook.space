@@ -1,7 +1,10 @@
-// What is heard: a deep hum, wind and a heartbeat during the fall, then a guitar in the street
+// What is heard after the leap: a deep hum, wind and a heartbeat during the fall, then a guitar in the street
 import {ac,out,keep,follow} from '../../stage/sound.js';
 import {R,lerp,calm} from '../../stage/tools.js';
-import {CUT,RUSH,BEATS} from './timing.js';
+import {SPACE,CUT,RUSH,BEATS} from './timing.js';
+
+// the hum already comes up under water: how loud it gets, how slowly, and how loud it is when the fall takes over
+const HUM=.42, RISE=.9, MET=HUM*(1-Math.exp(-(SPACE-.9)/RISE));
 
 export function createSound(){
   let wet,hum,humF,wind,windF,tones=[],song,playing,wall;
@@ -23,7 +26,7 @@ export function createSound(){
   function sound(at){ // at: the second the picture has reached
     const n=ac.currentTime,zero=n-at,rush=CUT-RUSH; // near the end everything is sucked upwards, louder and faster, then cut off
     follow(out.gain,n,0,at?[[0,0],[.8,.8]]:[[0,.8]]);
-    follow(hum.gain,n,at,[[0,0],[3,.4],[rush,.55],[CUT,.65],[CUT+.05,0]]);
+    follow(hum.gain,n,at,[[0,MET],[3,.42],[rush,.55],[CUT,.65],[CUT+.05,0]]);
     follow(wet.gain,n,at,[[0,.5],[CUT,.5,'set'],[CUT+.05,0],[CUT+5,0,'set'],[CUT+7,.5]]);
     follow(humF.frequency,n,at,[[0,700],[rush,200,'exp'],[CUT,1800,'exp']]);
     for(const p of tones)follow(p,n,at,[[0,0],[rush,-400],[CUT,-1900]]);
@@ -37,8 +40,17 @@ export function createSound(){
       k.frequency.setValueAtTime(80,s);k.frequency.exponentialRampToValueAtTime(40,s+.3);
       e.gain.setValueAtTime(0,n);e.gain.setValueAtTime(0,s);e.gain.linearRampToValueAtTime(calm?.15:.36,s+.02);e.gain.exponentialRampToValueAtTime(.0005,s+.9);
       k.connect(e);e.connect(out);k.start(s);k.stop(s+1)}
-    if(playing){const{s,g}=playing;g.gain.cancelScheduledValues(n);g.gain.setValueAtTime(g.gain.value,n);g.gain.linearRampToValueAtTime(0,n+1.2);s.stop(n+1.3);playing=null}
+    stop();
   }
+  function stop(){ // the guitar fades out
+    if(!playing)return;
+    const n=ac.currentTime,{s,g}=playing;g.gain.cancelScheduledValues(n);g.gain.setValueAtTime(g.gain.value,n);g.gain.linearRampToValueAtTime(0,n+1.2);s.stop(n+1.3);playing=null;
+  }
+  function rest(){ // back to the cliff, where nothing of this is heard yet
+    const n=ac.currentTime,set=(p,v)=>{p.cancelScheduledValues(n);p.setValueAtTime(v,n)};
+    set(hum.gain,0);set(humF.frequency,700);for(const p of tones)set(p,0);set(wind.gain,0);set(wet.gain,.5);set(out.gain,.8);stop();
+  }
+  const rise=at=>hum.gain.setTargetAtTime(HUM,at,RISE);
   function play(){ // the guitar comes in together with the picture of the street
     if(!song||playing)return;
     const n=ac.currentTime,s=keep(ac.createBufferSource()),g=ac.createGain();
@@ -53,5 +65,5 @@ export function createSound(){
     const n=ac.currentTime;
     for(const[p,to]of[[wall.f.frequency,k?1500:18000],[wall.v.gain,k?.36:1]]){p.cancelScheduledValues(n);p.setValueAtTime(p.value,n);p.exponentialRampToValueAtTime(to,n+sec)}
   }
-  return{setup,sound,play,walls};
+  return{setup,sound,play,walls,rest,rise};
 }
