@@ -225,6 +225,26 @@ void door(inout float w,vec3 q,vec2 h,float rd,float deep){
  float p_=ex(o_,q.z+deep-.03,.03);vec2 pn=vec2(abs(q.x)-h.x*.5,abs(q.y-.02)-h.y*.48);p_=max(p_,-ex(b2(pn,vec2(h.x*.30,h.y*.32)),q.z+deep-.075,.03));U(p_,3.);
  U(length(q-vec3(h.x*.12,-.08,-deep+.10))-.035,8.);U(b3(q-vec3(0,-h.y+.07,.22),vec3(h.x+.16,.075,.26)),6.);}
 
+// ---- Two houses stand open: the first timber house on the left and the painted lady on the right
+bool isOpen(int j){return j==1||j==17;}
+float room(int j,vec3 q){return j==1?b3(q-vec3(2.10,1.24,-1.58),vec3(1.95,1.14,1.37)):b3(q-vec3(3.075,1.42,-1.31),vec3(1.275,1.17,1.23));}
+vec3 nook(int j){return j==1?vec3(3.05,.10,-1.85):vec3(3.62,.25,-.98);} // where the table stands, in line with the open door
+void openDoor(inout float w,vec3 q,vec2 h,float rd,vec2 way){ // the leaf swings out on the far side, so it never hides the room. way = where it points
+ float o_=hole(q.xy,h,rd);w=max(w,-ex(o_,q.z,.60));U(ex(max(hole(q.xy,h+vec2(.10,.05),rd),-o_),q.z-.03,.07),2.);
+ vec2 g=q.xz-vec2(h.x+.02,.10);vec3 l=vec3(dot(g,way)-h.x,q.y,abs(dot(g,vec2(way.y,-way.x))));
+ float p_=ex(hole(l.xy,h-.015,rd),l.z,.032);p_=max(p_,-ex(b2(vec2(abs(l.x)-h.x*.5,abs(l.y-.02)-h.y*.48),vec2(h.x*.30,h.y*.32)),l.z-.036,.014));U(p_,3.);
+ U(length(l-vec3(h.x*.78,-.08,.075))-.035,8.);U(b3(q-vec3(0,-h.y+.07,.22),vec3(h.x+.16,.075,.26)),6.);}
+void furnish(int j,vec3 q){ // a table with flowers, a lamp above it, a picture and a rug
+ if(room(j,q)>.3)return;
+ vec3 t=q-nook(j);float r_=length(t.xz);
+ U(max(r_-.40,abs(t.y-.74)-.022),21.);U(max(r_-.045,abs(t.y-.37)-.37),21.);U(max(r_-.22,abs(t.y-.02)-.02),21.);
+ U(max(r_-.075-.03*sin(t.y*14.),abs(t.y-.87)-.12),25.);
+ vec3 f_=t-vec3(0,1.13,0);U((length(f_/vec3(1.,.85,1.))-.23-.07*ns(f_*11.))*.7,22.);
+ U(max(abs(length(t-vec3(0,1.72,0))-.20)-.012,1.70-t.y),23.);U(length(t-vec3(0,1.76,0))-.085,23.);U(max(r_-.008,1.9-t.y),21.);
+ U(max(r_-.85,abs(t.y-.008)-.010),24.);
+ float wx=j==1?4.05:4.35,pz=j==1?-1.15:-1.05;U(b3(q-vec3(wx,1.62,pz),vec3(.03,.36,.30)),26.);
+}
+
 void house(int j,vec3 q){
  vec4 A=HA[j];float W=A.y-A.x,e=A.w,st=HB[j].x,v=HB[j].y,h=HB[j].z,sd=v*37.+float(j);
  D=1e3;MT=1.;
@@ -258,7 +278,7 @@ void house(int j,vec3 q){
   U(b3(q-vec3(W*.5,2.66,J_-.02),vec3(W*.5,.11,.10)),12.);
   vec3 br=vec3(rep(q.x+cw*.5,cw,5.),q.y-2.38,q.z-.18);U(max(b3(br,vec3(.065,.20,.20)),(br.z-br.y*.9-.12)*.72),12.);
   U(max(max(abs(ld-.09)-.055,e-.42-q.y),max(max(g-.42,-6.-q.z),side-.0)),5.);U(max(max(abs(ld-.03)-.12,e-.45-q.y),max(abs(g-.40)-.035,side)),12.);
-  door(w,q-vec3(W*.24,1.02,0),vec2(.44,.92),1.,.34);
+  if(j==1)openDoor(w,q-vec3(W*.24,1.02,0),vec2(.44,.92),1.,vec2(.342,.940));else door(w,q-vec3(W*.24,1.02,0),vec2(.44,.92),1.,.34);
   window(w,q-vec3(W*.67,1.42,0),vec2(W*.20,.56),0.,0.,1.,sd+9.);
  }else if(st<2.5){ // ---- a painted lady, about 1890: porch, bay, gable and turret
   float gw=W*.70,cg=1.-abs(2.*q.x/gw-1.),ca=gw*.5/length(vec2(h,gw*.5)),ld=(q.y-e-h*cg)*ca;
@@ -277,8 +297,8 @@ void house(int j,vec3 q){
   U(max(length(vec2(cc,q.z-1.12))-.052-.022*step(2.45,q.y)-.02*step(q.y,.42),max(q.y-2.65,.2-q.y)),2.);
   U(max(b3(q-vec3(W*.355,.86,1.12),vec3(W*.31,.028,.035)),-(abs(q.x-W*.555)-W*.09)),2.);
   U(max(max(abs(mod(q.x,.15)-.075)-.016,abs(q.z-1.12)-.016),max(max(q.y-.85,.2-q.y),max(abs(q.x-W*.355)-W*.31,-(abs(q.x-W*.555)-W*.09)))),2.);
-  window(w,q-vec3(W*.24,1.52,0),vec2(W*.13,.62),0.,0.,0.,sd);door(w,q-vec3(W*.555,1.25,0),vec2(.36,1.0),1.,.20);
-  vec3 g=q-vec3(W*.24,.98,1.18);{float e_=(length(g/vec3(W*.17,.17,.17))-1.)*.15;if(e_<.2)U((e_-posy(g,sd)+.045)*.62,7.);}
+  window(w,q-vec3(W*.24,1.52,0),vec2(W*.13,.62),0.,0.,0.,sd);if(j==17)openDoor(w,q-vec3(W*.555,1.25,0),vec2(.46,.95),1.,vec2(.174,.985));else door(w,q-vec3(W*.555,1.25,0),vec2(.36,1.0),1.,.20);
+  vec3 g=q-vec3(W*.24,j==17?.60:.98,1.18);{float e_=(length(g/vec3(W*.17,.17,.17))-1.)*.15;if(e_<.2)U((e_-posy(g,sd)+.045)*.62,7.);}
  }else if(st<3.5){ // ---- a town house with a slate roof, about 1870
   float n=max(2.,floor(W/1.25)),cw=W/n,nf=max(1.,floor((e-2.75)/1.75)),fl=floor(clamp((q.y-2.95)/1.75,0.,nf-1.)),qi=clamp(floor(q.x/cw),0.,n-1.),fy=rep(q.y-2.95,1.75,nf),cx=rep(q.x,cw,n);
   if(q.y>2.7)window(w,vec3(cx,fy-.06,q.z),vec2(.27,.58),qi==1.?1.:0.,0.,0.,sd);
@@ -333,6 +353,7 @@ void house(int j,vec3 q){
  }
  if(st>2.5&&st<4.5&&h1(sd+2.2)>.42)awning(q-vec3(0,0,.05),W*.04,W*.58,2.66,.98);
  U(w,1.);
+ if(isOpen(j)){D=max(D,-room(j,q));furnish(j,q);}
 }
 void map(vec3 p){
  int j=FJ<0?houseAt(p.z,p.x>0.?16:0):FJ;vec4 A=HA[j];house(j,vec3(p.z-A.x,p.y,A.z-abs(p.x)));
@@ -360,6 +381,7 @@ vec3 skin(int j,vec3 q,vec3 n,float m,float px,out float gloss){
   if(side>.5){float iv=leaf(vec2(X,Y)*1.7,sd);if(h1(sd+9.)>.4&&st<6.5)c=mix(c,mix(vec3(.05,.15,.09),vec3(.22,.38,.18),fine),sst(.0,.12,iv-.40-.13*Y-.05*X));}
   return c*mix(.72,1.,sst(.0,.7,Y));}
  if(m==2.)return vec3(.84,.84,.86)*(.88+.16*fine);
+ if(m==3.&&j==17&&q.y<2.45&&q.x>2.)return vec3(.56,.84,.78)*(.86+.2*fine); // the open door, light against the plum turret
  if(m==3.)return C2*(.82+.3*age)*(.92+.16*fine)+.01;
  if(m==4.){gloss=1.;return vec3(.03,.04,.06);}
  if(m==5.){
@@ -368,7 +390,7 @@ vec3 skin(int j,vec3 q,vec3 n,float m,float px,out float gloss){
   vec3 t=st>2.5&&st<3.5?C2:mix(vec3(.24,.31,.46),vec3(.58,.29,.28),step(.5,h1(sd*.37)));float k=st>2.5&&st<3.5?Y:q.z,rw=floor(k*4.5),b=fract(k*4.5);
   return t*(.72+.5*h1(floor(q.x*4.+.5*mod(rw,2.))*3.+rw*9.))*mix(1.,.62+.45*sst(.0,.22,b),near);}
  if(m==6.)return stone;
- if(m==7.){vec3 g=mix(vec3(.05,.16,.08),vec3(.24,.42,.17),ns(q*11.+sd));vec3 q_=st>1.5&&st<2.5?q-vec3(W*.24,.98,1.18):q;float hd=heads(onto(q_),sd),wh=h1(sd*3.3+floor(q.x*1.1)*2.7+floor(q.y*.7));vec3 f_=st>3.5&&st<4.5&&q.y<e&&abs(q.z)<.6?mix(vec3(.84,.18,.46),vec3(.58,.32,.84),step(.5,h1(sd))):bloom(wh);return mix(g,f_*(.72+.40*sst(.9,.1,hd))*(.9+.2*fine),sst(1.04,.84,hd));}
+ if(m==7.){vec3 g=mix(vec3(.05,.16,.08),vec3(.24,.42,.17),ns(q*11.+sd));vec3 q_=st>1.5&&st<2.5?q-vec3(W*.24,j==17?.60:.98,1.18):q;float hd=heads(onto(q_),sd),wh=h1(sd*3.3+floor(q.x*1.1)*2.7+floor(q.y*.7));vec3 f_=st>3.5&&st<4.5&&q.y<e&&abs(q.z)<.6?mix(vec3(.84,.18,.46),vec3(.58,.32,.84),step(.5,h1(sd))):bloom(wh);return mix(g,f_*(.72+.40*sst(.9,.1,hd))*(.9+.2*fine),sst(1.04,.84,hd));}
  if(m==8.)return vec3(.060,.075,.105);
  if(m==9.){float k=step(.5,fract(q.x*2.1+.25));return mix(vec3(.86,.87,.90),cloth(h1(sd+8.)),k)*(.93+.1*fine);}
  if(m==11.)return vec3(.60,.085,.095)*(.86+.25*fine);
@@ -380,6 +402,20 @@ vec3 skin(int j,vec3 q,vec3 n,float m,float px,out float gloss){
  if(m==19.)return vec3(.16,.32,.12)*(.7+.6*fine);
  return mix(vec3(.05,.15,.09),vec3(.22,.38,.18),ns(q*5.+sd));}
 
+// inside the open houses: papered walls, a wooden floor, things of someone's own
+vec3 indoors(int j,vec3 q,vec3 n,float m){
+ vec3 t=q-nook(j);float fine=ns(q*17.),r_=length(t.xz);
+ if(m==21.)return vec3(.42,.24,.19)*(.8+.3*fine);
+ if(m==22.)return mix(vec3(.10,.30,.14),j==1?vec3(.92,.50,.62):vec3(.92,.92,.97),sst(.40,.52,ns(t*19.)));
+ if(m==23.)return vec3(1.25,1.12,1.06);
+ if(m==24.)return mix(j==1?vec3(.16,.30,.58):vec3(.66,.20,.32),vec3(.86,.85,.88),step(.5,fract(r_*4.7)))*(.85+.25*fine);
+ if(m==25.)return vec3(.22,.42,.72);
+ if(m==26.){vec2 u=q.zy-vec2(j==1?-1.15:-1.05,1.62);if(max(abs(u.x)-.24,abs(u.y)-.30)>0.)return vec3(.88);return mix(mix(vec3(.16,.44,.46),vec3(.36,.62,.50),fine),mix(vec3(.93,.72,.74),vec3(.45,.66,.92),sst(-.05,.28,u.y)),sst(-.02,.02,u.y+.05*sin(u.x*13.)));}
+ if(n.y>.7)return vec3(.52,.34,.27)*(.74+.40*h1(floor(q.z*7.)*3.1+float(j)))*(.86+.24*fine);
+ if(n.y<-.7)return vec3(.88);
+ float X=abs(n.x)>.7?q.z:q.x;if(q.y<nook(j).y+.13)return vec3(.88);
+ return (j==1?vec3(.90,.74,.73):vec3(.60,.78,.82))*(1.-.09*step(.5,fract(X*4.)));}
+
 void main(){
  vec2 g_=gl_FragCoord.xy+jit,u=(g_*2.-R)/R.y*wide;u.y-=TILT;vec3 ro=vec3(0,EYE,0),d=normalize(vec3(u,fov));
  float zz=1./d.z,tmax=66.*zz;bool gr=d.y<-.0005&&EYE/-d.y<tmax;if(gr)tmax=EYE/-d.y;
@@ -387,11 +423,12 @@ void main(){
  if(t<tmax)for(int i=0;i<150;i++){map(ro+d*t);if(D<min(.0010*t,.010)){hit=true;break;}t+=min(D*.88,BD);if(t>tmax)break;}
  vec3 a=vec3(0),s=vec3(0);float z=1e3;
  if(hit||gr){
-  if(!hit)t=tmax;vec3 p=ro+d*t,n=vec3(0,1,0),alb;z=p.z;float gloss=0.,px=t/(R.y*.5*fov);
+  if(!hit)t=tmax;vec3 p=ro+d*t,n=vec3(0,1,0),alb;z=p.z;bool in_=false;vec3 glow=vec3(0);float gloss=0.,px=t/(R.y*.5*fov);
   if(hit){
    int j=houseAt(p.z,p.x>0.?16:0);vec4 A=HA[j];FJ=j;map(p);float m=MT;n=normal(p,.0025+.0006*t);
    vec3 q=vec3(p.z-A.x,p.y,A.z-abs(p.x)),nl=vec3(n.z,n.y,-n.x*sign(p.x));alb=skin(j,q,nl,m,px*8.,gloss);
-   if(m==1.||m==6.){vec3 w=p*14.;float e=.35,b0=ns(w);n=normalize(n-.10*clamp(1.5-t*.08,0.,1.)*vec3(ns(w+vec3(e,0,0))-b0,ns(w+vec3(0,e,0))-b0,ns(w+vec3(0,0,e))-b0)/e);}
+   in_=isOpen(j)&&room(j,q)<.02;if(in_){alb=indoors(j,q,nl,m);gloss=0.;vec3 l=q-nook(j)-vec3(0,1.6,0);glow=vec3(1.02,.92,.90)*(m==23.?1.3:.40+.75/(1.+.8*dot(l,l)));}
+   if(!in_&&(m==1.||m==6.)){vec3 w=p*14.;float e=.35,b0=ns(w);n=normalize(n-.10*clamp(1.5-t*.08,0.,1.)*vec3(ns(w+vec3(e,0,0))-b0,ns(w+vec3(0,e,0))-b0,ns(w+vec3(0,0,e))-b0)/e);}
   }else{
    float ln=abs(abs(p.x)-2.55),line=sst(.17,.14,ln);vec2 st=mix(vec2(p.x*2.9,p.z*2.1),vec2((abs(p.x)-2.40)*3.3,p.z*.8),step(.5,line));st.x+=line>.5?0.:.5*mod(floor(st.y),2.)+.12*sin(floor(st.y)*2.3);
    vec2 e=abs(fract(st)-.5),tile=floor(st);float jt=sst(.40,.49,max(e.x,e.y))*clamp(1.3-t*.035,0.,1.);
@@ -399,6 +436,7 @@ void main(){
    n=normalize(vec3((h1(tile.x*2.+tile.y*9.)-.5)*.05,1.,(h1(tile.x*5.+tile.y*3.)-.5)*.05));}
   float nl=max(dot(n,SUND),0.),sh=nl>.0?shade(p,n,t):0.,ao=hollow(p,n);
   vec3 up=mix(vec3(.30,.31,.33),AIR*1.25,clamp(.5+.5*n.y,0.,1.));up+=vec3(.20,.19,.19)*clamp(-n.x*sign(p.x)*.8,0.,1.)*sst(9.,0.,p.y); // light thrown back by the sunlit stones and the houses opposite
+  if(in_){up=glow;ao=mix(1.,ao,.6);}
   a=alb*up*ao*1.02;s=alb*SUNC*(hit?1.62:1.24)*nl*sh;
   if(gloss>.5){vec3 rf=reflect(d,n);float fr=.10+.90*pow(1.-max(dot(-d,n),0.),4.);rf.y=abs(rf.y)+.04;
    vec3 sk=mix(vec3(.50,.72,1.05),vec3(.10,.27,.72),sst(.0,.7,rf.y))+.35*sst(.55,.75,ns(rf*4.+p*.3));float cur=sst(.45,.62,ns(vec3(p.z*2.1,floor(p.y*.6),3.)));
@@ -442,7 +480,9 @@ void main(){
  if(C.x>=4.){bl=min(bl,.24+min(.4*soft*sz,.16));half_=(D.x<2.5?vec2(1.62,2.05):vec2(1.05,.86))*sz+bl*1.2;mid.y=(D.x<2.5?1.98:.80)*sz;}
  if(C.x==2.||C.x==3.){float big=D.x==6.||D.x==7.||D.x==10.?1.:0.;half_=vec2(.62*max(1.,D.y)+.16+big*.34*D.y,1.34*D.z)*sz+bl*(1.2+big*.9);mid.y=1.24*D.z*sz;}
  uv=q;w=mid+q*half_;vec2 s=w;gp=vec2(0);sunny=sunAt(vec3(A.x,1.2,z),.5)*litAt(z,0.);
+ if(C.x==2.)sunny*=1.-sst(0.,.7,abs(A.x)-HA[houseAt(z,A.x>0.?16:0)].z); // no sun once inside a house
  if(C.x==3.||C.x==5.){ // a shadow lies on the stone, falling towards the viewer and to the left
+  if(C.x==3.)sunny=1.-A.y; // it fades as someone reaches a doorstep
   gp=vec2(A.x+s.x-s.y*SUNX,max(z-s.y*SUNZ,.6));
   gl_Position=vec4((gp.x-sway)*fov*R.y/R.x,-EYE*fov+TILT*gp.y,0,gp.y);return;}
  vec2 g=(A.xy+s-vec2(sway,EYE))*fov/z;g.y+=TILT;
@@ -591,7 +631,7 @@ void main(){
  if(kind==5.)lay(ell(q,vec2(0,1.652),vec2(.260,.030)),c2);
  if(kind==9.)lay(ell(q,vec2(.10,1.530),vec2(.128,.046)),ac*.8);
  if(al<.004)discard;
- if(k.x>2.5){shadow(al);return;}
+ if(k.x>2.5){shadow(al*sunny);return;}
  float side=clamp(.52+w.x*1.9/m.y,0.,1.);
  vec3 c=pre*(SUNC*sunny*(.34+1.15*side*side)+(AIR*1.15+vec3(.20))*pow(amb,.85)*(.72+.18*p.y));
  float rim=sst(-.03-B1*.4,.0,edge)*sst(.14,.03,B1);
@@ -724,7 +764,9 @@ const houses=[[
 const STEP=[.65,.60,1.35,.62,.62,.55,.35,.40];
 const HOUSE=j=>houses[j>15?1:0][j%16],flat=f=>new Float32Array(Array.from({length:32},(_,j)=>f(HOUSE(j))).flat());
 const HAf=flat(o=>[o.z0,o.z1,o.X,o.eave]),HBf=flat(o=>[o.style,o.v,o.roof,0]),HCf=flat(o=>o.wall),HDf=flat(o=>o.second);
-let shops,trees,people;
+let shops,trees,people,doors;
+// the two open doors: which side, where, the height of the floor, how far the step or porch reaches out
+const DOORS=[[1,.24,.145,.50],[17,.555,.235,1.22]].map(([j,u,floor,reach])=>{const o=HOUSE(j);return{side:j<16?-1:1,z:o.z0+u*(o.z1-o.z0),X:o.X,floor,reach,street:o.X-STEP[o.style]-.30}});
 // the sky brightens together with the first stones, so the street never looks like a lamp in the night
 const dawn=(t,sum)=>Math.max(cl(sum/32*1.05),ease(cl((t+1)/5)));
 function build(){
@@ -740,7 +782,9 @@ function build(){
   plant(-1,8.6,2,.98,G.fresh,F.cherry,1.0,1.1);plant(-1,14.4,1,.98,G.deep,F.snow,0,.6);plant(-1,20.6,0,.92,G.spring,F.snow,.55,.9);plant(-1,28.5,2,1.0,G.silver,F.wisteria,.95,1);plant(-1,37,0,1,G.plum,F.rose,.3,.9);plant(-1,46,1,1.1,G.deep,F.snow,0,.6);
   plant(1,11.2,0,.86,G.plum,F.coral,.35,.9);plant(1,17.2,2,.95,G.fresh,F.wisteria,1.0,1.1);plant(1,24.5,1,1.05,G.silver,F.snow,0,.6);plant(1,31,0,1,G.spring,F.cherry,.9,.9);plant(1,40,2,1,G.fresh,F.snow,.95,1);
   const beds=[[3,G.spring,F.blue,.75],[4,G.fresh,F.rose,.8],[5,G.spring,F.lilac,.9],[4,G.silver,F.snow,.7],[3,G.deep,F.coral,.65],[5,G.fresh,F.rose,.9],[4,G.spring,F.wisteria,.8],[3,G.silver,F.cherry,.8],[5,G.deep,F.blue,.9],[4,G.fresh,F.coral,.75],[3,G.spring,F.snow,.7]];
-  for(const side of[-1,1])for(let z=5.4,i=side<0?0:5;z<48;z+=R(1.3,3.0),i++){const[k,l,f_,q]=beds[i%beds.length];plant(side,z,k,k==3?R(.62,.92):k==4?R(.70,1.0):R(.75,1.0),l,f_,q,k==3?.42:.38)}
+  for(const side of[-1,1])for(let z=5.4,i=side<0?0:5;z<48;z+=R(1.3,3.0),i++){const[k,l,f_,q]=beds[i%beds.length];
+    for(const o of DOORS)if(o.side==side&&z>o.z-1&&z<o.z+1.6)z=o.z+1.6; // keep the way to an open door free
+    plant(side,z,k,k==3?R(.62,.92):k==4?R(.70,1.0):R(.75,1.0),l,f_,q,k==3?.42:.38)}
   // cloth: blues first, then white, rose, crimson, teal, lilac
   const cloth=[[.07,.13,.36],[.32,.52,.78],[.12,.26,.62],[.72,.74,.78],[.62,.65,.70],[.70,.30,.38],[.50,.09,.15],[.07,.36,.40],[.40,.31,.64],[.36,.60,.60],[.74,.54,.60],[.14,.17,.26]];
   // kinds: coat, puffer, skirt, robe, hoodie, cape, flowers, balloon child, child on shoulders, old, scarf, musician
@@ -763,9 +807,35 @@ function build(){
     p.now=p.v;p.home=p.x;
     if(still){p.v=p.now=0;p.rest=1e9} // some just stand and look into the windows
     const mates=Math.random();
-    if(mates<.40){const with_=o=>{const m=one({...o,d:p.d});m.v=m.kind==7?Math.max(p.v,.6):p.v;m.now=m.v;m.home=m.x;m.boss=p;m.gap=m.z-p.z};const s=p.x>0?-1:1;
+    if(mates<.40){const with_=o=>{const m=one({...o,d:p.d});m.v=m.kind==7?Math.max(p.v,.6):p.v;m.now=m.v;m.home=m.x;m.boss=p;m.gap=m.z-p.z;p.leads=true};const s=p.x>0?-1:1;
       with_({x:p.x+s*R(.45,.62),z:p.z+R(-.2,.2),...(Math.random()<.3?{kind:7}:{})});if(mates<.11)with_({x:p.x+s*R(.95,1.2),z:p.z+R(-.3,.3)})}
   }
+  // someone is already at home behind each open door
+  doors=DOORS.map((o,i)=>({...o,wait:i?R(13,18):R(6,8),busy:null,inside:[]}));
+  for(const o of doors){const p=one({x:o.side*(o.X+1.7),z:o.z+.3,d:-1,kind:pick([0,2,3,5,6,10])});p.v=Math.max(p.v,.6);p.home=p.x;p.hold=1e9;o.inside.push(p)}
+}
+// Now and then someone goes in or comes out, one at a time through each door
+function visits(dt){
+  for(const o of doors){
+    if(o.busy||(o.wait-=dt)>0)continue;
+    const street=[o.side*o.street,o.z],step=[o.side*(o.X-.15),o.z],back=[o.side*(o.X+1.7),o.z+.3];
+    const near=people.filter(p=>!p.boss&&!p.leads&&!p.path&&p.hold<=0&&p.v>.3&&p.kind!=8&&p.z>2.4&&p.z<o.z+7&&(o.z-p.z)*p.d>-.5&&p.x*o.side>-1.5);
+    let p;
+    if(o.inside.length&&(o.inside.length>2||!near.length||Math.random()<.5)){p=o.inside.shift();p.hold=0;p.now=0;p.path=[step,street];p.out=true}
+    else if(near.length){p=near.sort((a,b)=>Math.abs(a.z-o.z)-Math.abs(b.z-o.z))[0];p.path=[street,step,back];p.out=false}
+    else{o.wait=2;continue}
+    p.door=o;p.stop=0;o.busy=p;
+  }
+}
+function visit(p,dt){ // walk from point to point; true while still on the way
+  const o=p.door,[x,z]=p.path[0],dx=x-p.x,dz=z-p.z,l=Math.hypot(dx,dz),v=p.now*(calm?.4:1)*dt;
+  p.goal=cl(p.v,.55,1.1);
+  if(l>v+.03){p.x+=dx/l*v;p.z+=dz/l*v}else p.path.shift();
+  if(!p.out&&p.path.length<3)p.d=1; // turning towards the door
+  if(p.path.length)return true;
+  o.busy=null;o.wait=R(12,26);p.path=null;p.home=p.x;
+  if(p.out){p.d=pick([-1,1]);p.home=o.side*R(1.2,o.street);p.rest=R(8,25)}else{p.d=-1;p.face=-1;p.hold=1e9;o.inside.push(p)}
+  return false;
 }
 build();
 
@@ -823,6 +893,7 @@ function drawStreet(t,dt){
     const[a,b]=px(o.x,o.kind<3?2.2*o.s:.6*o.s,o.z,f),near=clock-mouse.moved<.2?Math.exp(-((a-mouse.x)**2+(b-mouse.y)**2)/(h*.11)**2):0;
     o.bend+=(cl(mouse.vx*.12,-2.2,2.2)*near-o.bend)*Math.min(1,dt*(near>.05?6:1.6)); // a hand going past makes them sway
     const g=[...o.leaf,1],m=[0,0,o.k,o.kind,o.rich,o.bend*(o.kind<3?.5:1.6),0,...o.flower,0];all.push([o.x,0,o.z,o.s,...g,4,...m],[o.x,0,o.z+90,o.s,...g,5,...m])}
+  visits(dt);
   for(const p of people){
     // everyone keeps their own time: some hurry, some dawdle, some stop to look and then go on
     const B=p.boss;
@@ -832,19 +903,22 @@ function drawStreet(t,dt){
     p.now+=(p.goal-p.now)*Math.min(1,dt*2);
     const v=p.now*(calm?.4:1);
     if(p.hold>0){p.hold-=dt;continue} // out of sight for a while: the crowd swells and thins
-    p.z+=p.d*v*dt;
+    const going=p.path&&visit(p,dt);
+    if(p.hold>0)continue;
+    if(!going)p.z+=p.d*v*dt;
     if(p.z<1.5||p.z>50){p.z=p.z<1.5?50:1.5;if(!B)p.hold=Math.max(0,R(-3,9)*(1+Math.sin(clock*.11)));else{p.hold=B.hold;p.z=cl(B.z+p.gap,1.5,50)}}
     p.ph+=dt*p.beat*5.4*Math.sqrt(Math.max(v,0)/1.1)/Math.sqrt(p.s);p.amp=cl(Math.sqrt(v/1.05),.04,1.7);
     let push=(p.home+Math.sin(clock*.12*p.beat+p.wx)*.35*cl(v)-p.x)*.35; // drifting, and stepping aside for others
     for(const q of people)if(q!=p&&q!=B&&q.boss!=p&&Math.abs(q.z-p.z)<1.3&&Math.abs(q.x-p.x)<.62)push+=(p.x<q.x?-1:1)*.55*(v>q.now?1:.35);
-    p.x=cl(p.x+push*dt,-3.55,3.55);
-    {const row=houses[p.x<0?0:1];let lim=3.55;for(const o of row)if(o.z1>p.z-1.3&&o.z0<p.z+1.3)lim=Math.min(lim,o.X-STEP[o.style]-.22);if(Math.abs(p.x)>lim)p.x+=(Math.sign(p.x)*lim-p.x)*Math.min(1,dt*3)}
+    if(!going){p.x=cl(p.x+push*dt,-3.55,3.55);const row=houses[p.x<0?0:1];let lim=3.55;for(const o of row)if(o.z1>p.z-1.3&&o.z0<p.z+1.3)lim=Math.min(lim,o.X-STEP[o.style]-.22);if(Math.abs(p.x)>lim)p.x+=(Math.sign(p.x)*lim-p.x)*Math.min(1,dt*3)}
     // rest near someone walking your way and they raise a hand to you
     const[a,b]=px(p.x,1.2,p.z,f),near=p.d<0&&p.z<18&&p.kind!=7&&p.kind!=6&&clock-mouse.moved>.35&&Math.hypot(a-mouse.x,b-mouse.y)<h*.62/p.z*f*.7;
     p.up+=((near?1:0)-p.up)*Math.min(1,dt*3);
     if(amb<.012)continue;
-    const g=[...p.c,p.d<0?1:0],tail=[p.ph,p.up,p.k,p.kind,p.wide,p.tall,p.lean+(p.now>1.4?.05*(p.k>.5?1:-1):0),...p.c2,p.amp];
-    all.push([p.x,0,p.z+90,p.s,...g,3,...tail],[p.x,0,p.z,p.s,...g,2,...tail]);
+    p.face=cl((p.face??p.d)+p.d*dt*3.2,-1,1); // turning round: narrow for a moment, then the other side
+    let rise=0,fade=0;for(const o of DOORS)if(p.x*o.side>0&&Math.abs(p.z-o.z)<1){const e=Math.abs(p.x)-o.X+o.reach;rise=o.floor*ease(cl((e+.25)/.35));fade=ease(cl((e+.45)/.6))}
+    const g=[...p.c,p.face<0?1:0],tail=[p.ph,p.up,p.k,p.kind,p.wide*(.45+.55*Math.abs(p.face)),p.tall,p.lean+(p.now>1.4?.05*(p.k>.5?1:-1):0),...p.c2,p.amp];
+    all.push([p.x,fade,p.z+90,p.s,...g,3,...tail],[p.x,rise,p.z,p.s,...g,2,...tail]);
   }
   all.sort((a,b)=>b[2]-a[2]);for(const a of all)if(a[2]>80)a[2]-=90; // shadows lie under everything else
   gl.useProgram(thing.p);common(thing.u);drawMany(thing,all);
