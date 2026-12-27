@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{{ page.title }}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap">
+    <style>
+        @page { size: letter; margin: 0.5in 0.55in; }
+        body {
+            margin: 0;
+            color: #1a1a1a;
+            font-family: "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
+            font-size: 10pt;
+            line-height: 1.32;
+        }
+        a { color: inherit; text-decoration: none; }
+        header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 8px; }
+        .identity { margin-left: auto; text-align: right; }
+        .current { margin: 0; line-height: 1.3; }
+        .current .role { display: block; font-size: 1.25em; font-weight: 600; }
+        .current .place { color: #666; }
+        h1 { margin: 0; font-size: 2em; font-weight: 400; letter-spacing: .01em; }
+        .contact { margin: 2px 0 0; font-size: .85em; font-weight: 600; }
+        .contact .sep { color: #666; margin: 0 .6em; font-weight: 400; }
+        h2 {
+            margin: 20px 0 6px;
+            padding-bottom: 2px;
+            border-bottom: 1.5px solid #1a1a1a;
+            font-size: 1.25em;
+            font-weight: 700;
+            break-after: avoid;
+        }
+        h3 {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 16px;
+            margin: 8px 0 0;
+            font-size: 1em;
+            font-weight: 700;
+            break-after: avoid;
+            break-inside: avoid;
+        }
+        h3 em { font-weight: 400; }
+        h3 .date { flex-shrink: 0; font-size: .85em; font-weight: 400; font-style: italic; color: #666; }
+        h3 + p { margin: 0; font-size: .9em; color: #666; break-after: avoid; }
+        p { margin: 6px 0; break-inside: avoid; }
+        /* Keep each entry whole: its title, sub-line and bullets stay on one page. */
+        ul { margin: 2px 0 0; padding-left: 1.2em; break-inside: avoid; }
+        li { margin: 1px 0; break-inside: avoid; }
+    </style>
+</head>
+<body>
+    <header>
+        {%- if page.current_role %}
+        <p class="current">
+            <span class="role">{{ page.current_role }}</span>
+            <span class="place">{{ page.current_place }}</span>
+        </p>
+        {%- endif %}
+        <div class="identity">
+            <h1>{{ page.full_name }}</h1>
+            <p class="contact">
+                <a href="mailto:{{ page.email }}">{{ page.email }}</a>
+                {%- if page.website %}
+                <span class="sep">|</span>
+                <a href="https://{{ page.website }}">{{ page.website }}</a>
+                {%- endif %}
+            </p>
+        </div>
+    </header>
+{%- comment -%}
+  Turn "### Title | Date" into a title on the left and a date on the right.
+  The text after the last " | " in each h3 becomes the date.
+{%- endcomment -%}
+{%- assign parts = content | split: "<h3" -%}
+{{ parts[0] }}
+{%- for part in parts offset: 1 -%}
+  {%- assign halves = part | split: "</h3>" -%}
+  {%- assign segs = halves[0] | split: " | " -%}
+  {%- if segs.size > 1 -%}
+    {%- assign date = segs.last -%}
+    {%- assign title = segs | pop | join: " | " -%}
+    {%- assign attrs = title | split: ">" | first -%}
+    {%- assign text = title | remove_first: attrs | remove_first: ">" -%}
+<h3{{ attrs }}><span class="title">{{ text }}</span> <span class="date">{{ date }}</span></h3>{{ halves[1] }}
+  {%- else -%}
+<h3{{ part }}
+  {%- endif -%}
+{%- endfor %}
+</body>
+</html>
