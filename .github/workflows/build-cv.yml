@@ -1,0 +1,73 @@
+name: Build CV PDF
+
+# The CV is written in cv/cv.md, and cv/_layouts/cv.html is how the PDF looks.
+# This workflow renders them to a temporary web page (never published) and
+# prints that page to cv/cv_LUjiyan.pdf with headless Chrome.
+# The paper in the room of The Beginning reads cv/cv.md by itself.
+# - On a pull request: builds the PDF and uploads it as an artifact, so you
+#   can download and check it before merging.
+# - On push to main: builds the PDF and commits it.
+
+on:
+  push:
+    branches: [main]
+    paths: ["cv/cv.md", "cv/_layouts/**", "cv/_config.yml", ".github/workflows/build-cv.yml"]
+  pull_request:
+    paths: ["cv/cv.md", "cv/_layouts/**", "cv/_config.yml", ".github/workflows/build-cv.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-cv-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OUTPUT_PDF: cv/cv_LUjiyan.pdf
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Render CV page
+        run: |
+          gem install --no-document jekyll kramdown-parser-gfm
+          jekyll build --source cv --destination /tmp/cv-site
+
+      - name: Print CV page to PDF
+        run: |
+          python3 -m http.server 8000 --directory /tmp/cv-site >/dev/null 2>&1 &
+          sleep 2
+          google-chrome --headless --no-sandbox --disable-gpu \
+            --no-pdf-header-footer \
+            --run-all-compositor-stages-before-draw \
+            --virtual-time-budget=15000 \
+            --print-to-pdf="$OUTPUT_PDF" \
+            http://localhost:8000/cv-render/
+          test -s "$OUTPUT_PDF"
+
+      - name: Upload PDF preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: cv-pdf
+          path: ${{ env.OUTPUT_PDF }}
+
+      - name: Commit PDF
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OUTPUT_PDF"
+          if git diff --cached --quiet; then
+            echo "PDF unchanged."
+          else
+            git commit -m "Build CV PDF from cv/cv.md"
+            git push
+          fi

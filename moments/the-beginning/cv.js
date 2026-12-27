@@ -1,7 +1,6 @@
 // The sheet of paper on the table: Marti's CV as one long page of real text.
-// The words are never kept in the code. They come from the file the published PDF is printed from, so a change there shows
-// here a few minutes later. cv.md next to this file is a copy, for when that file cannot be reached.
-const SOURCE='https://raw.githubusercontent.com/martibook/martibook.github.io/marti/_cv/cv.md';
+// The words are never kept in the code. They come from cv/cv.md, the same file the PDF is printed from.
+const SOURCE=new URL('../../cv/cv.md',import.meta.url);
 const FONT='https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap';
 const LOOK=`
 .cv{box-sizing:border-box;background:#fff;color:#1a1a1a;font:400 14.6px/1.36 "Source Sans 3","Helvetica Neue",Arial,sans-serif;text-align:left;overflow-wrap:break-word;user-select:text;-webkit-user-select:text;-webkit-text-size-adjust:100%}
@@ -55,6 +54,6 @@ export function sheet(text){
 export async function loadCv(){
   if(!document.getElementById('cv-look')){
     const f=el('link');f.rel='stylesheet';f.href=FONT;const s=el('style','',LOOK);s.id='cv-look';document.head.append(f,s)}
-  const get=async(url,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error(r.status);return sheet(await r.text())}finally{clearTimeout(t)}};
-  try{return await get(SOURCE,5000)}catch{return get(new URL('cv.md',import.meta.url),20000)}
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+  try{const r=await fetch(SOURCE,{signal:c.signal,cache:'no-cache'});if(!r.ok)throw new Error(r.status);return sheet(await r.text())}finally{clearTimeout(t)}
 }
