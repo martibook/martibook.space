@@ -1,5 +1,5 @@
 // The street on a clear day: walls, shops, stone and sky, all seen through a wide-open lens. The sun stands high, ahead and to the right.
-import {FILM_AT} from './room-shaders.js';
+import {FILM_AT,DOOR} from './room-shaders.js';
 export const LENS=`
 uniform vec2 R;uniform float T,fov,amb,zf,ap,sway,lit[32];
 // every house: HA = where it begins and ends along the street, how far out it stands, height of its eaves
@@ -297,6 +297,7 @@ vec3 indoors(int j,vec3 q,vec3 n,float m){
  float X=abs(n.x)>.7?q.z:q.x;if(q.y<nook(j).y+.13)return vec3(.88);
  return j==1?vec3(.17,.25,.36):vec3(.60,.78,.82)*(1.-.09*step(.5,fract(X*4.)));}
 
+`+DOOR+`
 void main(){
  vec2 g_=gl_FragCoord.xy+jit,u=(g_*2.-R)/R.y*wide;u.y-=TILT;vec3 ro=vec3(0,EYE,0),d=normalize(vec3(u,fov));
  float zz=1./d.z,tmax=66.*zz;bool gr=d.y<-.0005&&EYE/-d.y<tmax;if(gr)tmax=EYE/-d.y;
@@ -304,9 +305,9 @@ void main(){
  if(t<tmax)for(int i=0;i<150;i++){map(ro+d*t);if(D<min(.0010*t,.010)){hit=true;break;}t+=min(D*.88,BD);if(t>tmax)break;}
  vec3 a=vec3(0),s=vec3(0);float z=1e3;
  if(hit||gr){
-  if(!hit)t=tmax;vec3 p=ro+d*t,n=vec3(0,1,0),alb;z=p.z;bool in_=false;vec3 glow=vec3(0);float gloss=0.,px=t/(R.y*.5*fov);
+  if(!hit)t=tmax;vec3 p=ro+d*t,n=vec3(0,1,0),alb;z=p.z;bool in_=false;int FJ_=-1;vec3 glow=vec3(0);float gloss=0.,px=t/(R.y*.5*fov);
   if(hit){
-   int j=houseAt(p.z,p.x>0.?16:0);vec4 A=HA[j];FJ=j;map(p);float m=MT;n=normal(p,.0025+.0006*t);
+   int j=houseAt(p.z,p.x>0.?16:0);vec4 A=HA[j];FJ=FJ_=j;map(p);float m=MT;n=normal(p,.0025+.0006*t);
    vec3 q=vec3(p.z-A.x,p.y,A.z-abs(p.x)),nl=vec3(n.z,n.y,-n.x*sign(p.x));alb=skin(j,q,nl,m,px*8.,gloss);
    in_=isOpen(j)&&room(j,q)<.02;if(in_){alb=indoors(j,q,nl,m);gloss=0.;vec3 l=q-nook(j)-vec3(0,1.6,0);glow=vec3(1.02,.92,.90)*(m==23.?1.3:.40+.75/(1.+.8*dot(l,l)));}
    if(!in_&&(m==1.||m==6.)){vec3 w=p*14.;float e=.35,b0=ns(w);n=normalize(n-.10*clamp(1.5-t*.08,0.,1.)*vec3(ns(w+vec3(e,0,0))-b0,ns(w+vec3(0,e,0))-b0,ns(w+vec3(0,0,e))-b0)/e);}
@@ -323,6 +324,7 @@ void main(){
    vec3 sk=mix(vec3(.50,.72,1.05),vec3(.10,.27,.72),sst(.0,.7,rf.y))+.35*sst(.55,.75,ns(rf*4.+p*.3));float cur=sst(.45,.62,ns(vec3(p.z*2.1,floor(p.y*.6),3.)));
    float opp=sst(.02,-.02,rf.y-.16-.13*h1(floor(p.z*.22+rf.z*3.)));sk=mix(sk,vec3(.34,.33,.37)+.22*vec3(h1(floor(p.z*.22+rf.z*3.)),h1(floor(p.z*.22+rf.z*3.)+3.),h1(floor(p.z*.22+rf.z*3.)+7.)),opp);
    a=mix(vec3(.030,.040,.065)+cur*vec3(.24,.23,.25),sk,clamp(fr*1.1+.10,0.,1.))*(.35+.65*ao);s*=.4;}
+ if(in_&&FJ_==1&&pictured)seen(p,a,s,z);
   float f=exp(-z*.0095)*(1.-sst(46.,66.,z));vec3 hz=hazeC()/max(amb,1e-4);a=a*f+hz*(1.-f);s*=f;
  }else a=mix(sky(d)/max(amb,1e-4),hazeC()/max(amb,1e-4),sst(.05,.0,d.y)*.6);
  oA=vec4(a,1./z);oS=vec4(s,1.);

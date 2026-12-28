@@ -12,6 +12,15 @@ vec2 look(vec2 u){vec2 p=inFilm(u);if(film.w!=0.)for(int i=0;i<3;i++)p.x=clamp(i
 float depthAt(vec2 u){return near2(look(u));}
 float sunAtFilm(vec2 u){vec2 p=look(u);return texture(F,vec2(.5+p.x*.5,(2.+p.y)/3.)).r;}
 `;
+// What the street shows of the room through its open door is a picture of the very same room (room/door.jpg, in the layout of the
+// film). DOORWAY: the middle of the picture, across and up, and its height, as slopes seen from where one stands in the street
+export const DOORWAY=[-.845,-.095,.57];
+export const DOOR=`
+uniform sampler2D DP;uniform bool pictured;
+void seen(vec3 p,inout vec3 a,inout vec3 s,inout float z){
+ vec2 v=(vec2(p.x,p.y-EYE)/p.z-vec2(${DOORWAY[0].toFixed(4)},${DOORWAY[1].toFixed(4)}))/${DOORWAY[2].toFixed(4)};v=clamp(vec2(v.x/.8+.5,.5-v.y),.002,.998);
+ float d=texture(DP,vec2(v.x*.5,(2.+v.y)/3.)).r;a=pow(texture(DP,vec2(v.x,v.y*2./3.)).rgb,vec3(2.2))*3.;s=vec3(0);z=1./max(d*d*3.2,1e-3);}
+`;
 export const SHOW=`
 uniform vec2 R;uniform float mixed;out vec4 o;`+FILM_AT+`
 void main(){vec2 p=look((gl_FragCoord.xy*2.-R)/R.y);o=vec4(pow(texture(F,vec2(p.x,p.y*2./3.)).rgb,vec3(2.2))*3.,mixed);}`;
