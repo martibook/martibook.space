@@ -10,3 +10,4 @@ ffmpeg -v error -y -framerate 60 -i "$frames/%05d.jpg" -an -vf "scale=out_color_
 ffmpeg -v error -y -i "$start" -q:v 2 -pix_fmt yuvj444p "$out/$name-start.jpg"
 ffmpeg -v error -y -i "$table" -vf "crop=iw:ih*2/3:0:0" -q:v 3 "$out/$name-table.jpg"
 ls -l "$out/$name"-*
+# and the view through the door, once for both: ffmpeg -i door.png -q:v 2 -pix_fmt yuvj444p "$out/door.jpg"

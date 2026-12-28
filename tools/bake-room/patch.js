@@ -13,12 +13,15 @@ export function patch(path,s,bare){
     r('if(D<min(.0010*t,.010))','if(D<clamp(.0008*t,.0003,.010))');
     r('n=vec3(0,1,0),alb;z=p.z;','n=vec3(0,1,0),alb;z=t*dl.z;');
     r('normal(p,.0025+.0006*t)','normal(p,min(.0025,.0003+.0009*t)+.0006*t)');
+    r('oA=vec4(a,1./z);','oA=vec4(a,1./(z+behind));'); // the garden is further away than the glass one sees it through
+    r('float z=1e3;','float z=1e3,behind=0.;');
+    r(' if(in_&&FJ_==1&&pictured)seen(p,a,s,z);\n',''); // here the room itself is worked out
     // the room
     const f0=s.indexOf('void furnish(int j,vec3 q){'),f1=s.indexOf('\n}',f0)+3;s=s.slice(0,f0)+(bare?FURNISH.replace(/\n[^\n]*,27\.\);/,''):FURNISH)+s.slice(f1);
     const i0=s.indexOf('vec3 indoors(int j,vec3 q,vec3 n,float m){'),i1=s.indexOf('void main(){',i0);s=s.slice(0,i0)+INDOORS+LIGHT+s.slice(i1);
     r('alb=indoors(j,q,nl,m);gloss=0.;vec3 l=q-nook(j)-vec3(0,1.6,0);glow=vec3(1.02,.92,.90)*(m==23.?1.3:.40+.75/(1.+.8*dot(l,l)));','gloss=0.;alb=vec3(0);rq=q;rn=nl;rm=m;rj=j;');
     r('vec3 glow=vec3(0);','vec3 glow=vec3(0),rq,rn;float rm=0.;int rj=0;');
-    r('if(in_){up=glow;ao=mix(1.,ao,.6);}','if(in_){float g_;alb=indoors(rj,rq,rn,rm,g_);up=roomLight(rj,rq,rn,vec3(d.z,d.y,-d.x*sign(p.x)),rm,g_,alb,ao);ao=1.;}');
+    r('if(in_){up=glow;ao=mix(1.,ao,.6);}','if(in_){float g_;vec3 dq=vec3(d.z,d.y,-d.x*sign(p.x));alb=indoors(rj,rq,rn,dq,rm,g_);up=roomLight(rj,rq,rn,dq,rm,g_,alb,ao);ao=1.;if(rm==30.)behind=GZ*dl.z;}');
   }
   if(path.endsWith('street.js')){
     r('export function createStreet(parts){',`export const view={p:[0,1.62,0],M:[1,0,0,0,1,0,0,0,1],tilt:.16,pan:0,f:1.45,zf:7.5,ap:.5};
@@ -30,6 +33,7 @@ export function createStreet(parts){`);
     r('gl.uniform2f(U.R,a,b);','gl.uniform2f(U.R,a,b);seeFrom(U);');
     r('gl.uniform2f(U.R,tw,th);','gl.uniform2f(U.R,tw,th);if(U.cam)seeFrom(U);');
     r('gl.uniform1fv(U.lit,shops.map(o=>ease(o.lit)))','gl.uniform1fv(U.lit,new Float32Array(32).fill(1))');
+    r('const waiting=()=>!doorPicture','const waiting=()=>false');
     r('sway+=((eye?0:want)-sway)*dt*(eye?1.6:.6);','sway=0;amb=1;zf=view.zf;ap=view.ap;');
     r('all.sort((a,b)=>b[2]-a[2]);','all.length=0;');
     r('gl.useProgram(things.p);','return 1;gl.useProgram(things.p);');

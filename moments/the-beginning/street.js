@@ -13,6 +13,14 @@ export function createStreet(parts){
   // The street is built piece by piece while the black hole is on screen: several passes, each a little shifted, for clean edges
   const WIDE=1.12, PASSES=8, COLS=6, ROWS=4, slowCompile=gl.getExtension('KHR_parallel_shader_compile');
   const making={p:null,shaders:[],u:null,step:0,w:0,h:0,A:parts.keep('Texture',gl.createTexture()),S:parts.keep('Texture',gl.createTexture()),fb:parts.keep('Framebuffer',gl.createFramebuffer())};
+  // the view through the open door on the left. The street waits for it; without it a simple room stands in
+  let doorPicture=null;
+  {const i=new Image(),x=parts.keep('Texture',gl.createTexture());
+   i.onload=()=>{gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,x);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,i);
+     for(const[p,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);
+     gl.activeTexture(gl.TEXTURE0);doorPicture=x};
+   i.onerror=()=>{doorPicture='none'};i.src=new URL('room/door.jpg',import.meta.url).href}
+  const waiting=()=>!doorPicture;
   function makeStreet(tiles,passes=PASSES,wait=false){ // wait: do not go on without it
     const m=making;
     if(!m.p){
@@ -26,7 +34,7 @@ export function createStreet(parts){
       if(!gl.getProgramParameter(m.p,gl.LINK_STATUS)){for(const h of m.shaders){const l=gl.getShaderInfoLog(h);if(l)console.error(l)}m.u={};m.bad=true;return}
       m.u=uniforms(m.p);
     }
-    if(m.bad)return;
+    if(m.bad||waiting())return;
     const k=Math.min(1,1500/Math.max(W,H)),a=Math.round(W*k),b=Math.round(H*k);
     if(a!=m.w||b!=m.h){
       m.w=a;m.h=b;m.step=0;
@@ -38,6 +46,7 @@ export function createStreet(parts){
     const all=(hdr?passes:1)*COLS*ROWS;if(m.step>=all)return;
     gl.bindFramebuffer(gl.FRAMEBUFFER,m.fb);gl.viewport(0,0,a,b);gl.useProgram(m.p);gl.bindVertexArray(full);const U=m.u;
     gl.uniform2f(U.R,a,b);gl.uniform1f(U.wide,WIDE);gl.uniform1f(U.fov,lens());gl.uniform1f(U.amb,1);gl.uniform1f(U.T,0);
+    const door=doorPicture&&doorPicture!='none';gl.uniform1i(U.DP,5);gl.uniform1i(U.pictured,door?1:0);if(door){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,doorPicture);gl.activeTexture(gl.TEXTURE0)}
     gl.uniform4fv(U.HA,HAf);gl.uniform4fv(U.HB,HBf);gl.uniform3fv(U.HC,HCf);gl.uniform3fv(U.HD,HDf);
     gl.enable(gl.SCISSOR_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
     for(let i=0;i<tiles&&m.step<all;i++,m.step++){
