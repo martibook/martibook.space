@@ -1,4 +1,4 @@
-// The coast before sunrise, the sea, and the bubbles that become stars
+// The coast on a bright morning, the sea, and the bubbles that become stars
 const LAND=`
 uniform vec2 R;uniform vec3 eye;uniform float pitch,fov,T;
 float landY(vec2 p){float e=clamp((p.y+4.)/4.,0.,2.);return 300.-.10*min(p.y,0.)+.12*sin(p.y*.13+p.x*.11)+.07*sin(p.y*.31+1.-p.x*.23)-.10*e*e;}
@@ -8,32 +8,35 @@ float edge(float x){return -.016*x*x+.55*sin(x*.9)+.3*sin(x*2.3+1.)*min(1.,abs(x
 // ROUND 0 is flat, 1 keeps every shape but curves straight lines
 const float ROUND=.3;
 vec3 gaze(vec2 u){vec2 a=u/(fov*(1.+ROUND));float k=dot(a,a),z=(sqrt(1.+k-k*ROUND*ROUND)-k*ROUND)/(1.+k);return vec3(a*(ROUND+z),z);}
+// the great cloud lays its shade over the grass, and a broad path of sun runs through it towards the sea
+float sunny(vec2 g){float q=g.x-.34*(g.y+20.)+2.6*sin(g.y*.31+g.x*.12)+1.1*sin(g.x*.47-g.y*.22+2.);
+ return max(sst(-7.5,-2.,q)*sst(7.,2.,q),.75*sst(13.,18.,q));}
 vec3 haze(){return vec3(.215,.315,.47);}
 `;
 
-export const COAST=LAND+`
+// The sky with its clouds is a picture (sky.jpg), drawn beforehand as the whole dome: across, which way along the horizon;
+// upwards, how high, with more room for what lies low. Its colours are stored at 1/1.5 of their strength
+const DOME=`
+const float SIDE=1.75,HIGH=1.2,STRENGTH=1.5;
+vec2 dome(vec3 d){return vec2(clamp(atan(d.x,d.z)/SIDE*.5+.5,.001,.999),clamp(pow(max(asin(clamp(d.y,-1.,1.)),0.)/HIGH,.625),.001,.999));}`;
+
+export const COAST=LAND+DOME+`
 out vec4 o;
 float fbm(vec3 p){float s=0.,k=.5;for(int i=0;i<5;i++){s+=k*ns(p);p=p*2.03+7.1;k*=.5;}return s;}
-vec3 sky(vec3 d,bool all){
- float e=max(d.y,0.),az=atan(d.x,d.z);
- vec3 c=mix(haze(),vec3(.075,.165,.36),sst(0.,.30,e));c=mix(c,vec3(.016,.045,.145),sst(.15,.8,e));
- float east=exp(-az*az*1.1);
- c+=vec3(.27,.165,.20)*exp(-e*11.)*east+vec3(.07,.10,.14)*exp(-e*3.5)*east;
- if(all){
-  vec2 q=d.xz/(e+.10);
-  float n=fbm(vec3(q.x*.38+3.,q.y*1.25,2.)),m=sst(.40,.66,n)*sst(.02,.14,e)*sst(1.,.45,e);
-  c=mix(c,mix(vec3(.060,.115,.25),vec3(.46,.37,.47),east*exp(-e*3.2)),m*.75);
-  vec3 g=d*90.,id=floor(g);float h=h3(id); // the last stars of the night
-  if(h>.986){vec3 f=fract(g)-.5;c+=vec3(.7,.85,1)*exp(-dot(f,f)*38.)*sst(.28,.7,e)*(1.-m)*1.1*(h-.984)*60.;}
- }
+// the plain sky that lies on the water close by
+vec3 plain(vec3 d){
+ float e=max(d.y,0.);vec3 c=vec3(0.660,0.800,0.900);c=mix(c,vec3(0.360,0.620,0.880),sst(0.000,0.090,e));c=mix(c,vec3(0.130,0.410,0.820),sst(0.090,0.260,e));c=mix(c,vec3(0.050,0.235,0.700),sst(0.260,0.580,e));c=mix(c,vec3(0.035,0.170,0.580),sst(0.580,1.100,e));
  return c;}
+uniform sampler2D air;
+vec3 heaven(vec3 d,float soft){return textureLod(air,dome(d),soft).rgb*STRENGTH;}
+vec3 sky(vec3 d){return heaven(d,0.);}
 // Neighbouring headlands, as real hills: their heights, light and shade are prepared once (see HILLS below) and only looked up here
 uniform sampler2D hills,light;
 const vec4 BOX[2]=vec4[2](vec4(-800.,250.,740.,740.),vec4(400.,960.,1300.,1300.)); // corner x, z and size
 vec2 place(int k,vec2 p){vec2 q=clamp((p-BOX[k].xy)/BOX[k].zw,.001,.999);return vec2((q.x+float(k))*.5,q.y);}
 bool within(int k,vec2 p){vec2 q=(p-BOX[k].xy)/BOX[k].zw;return q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.;}
 float hill(int k,vec2 p){return textureLod(hills,place(k,p),0.).r;}
-vec3 veil(vec3 c,float t,float y){return mix(c,haze()*vec3(1.02,1.,1.),1.-exp(-t*.00078*(.55+.75*exp(-max(y,0.)*.013))));}
+vec3 veil(vec3 c,float t,float y){return mix(c,vec3(0.288,0.496,0.748),1.-exp(-t*.00050*(.55+.75*exp(-max(y,0.)*.013))));}
 vec3 rock(int k,vec3 p,float t){
  vec4 l=textureLod(light,place(k,p.xz),0.);vec3 n=vec3(l.x,sqrt(max(.0,1.-l.x*l.x-l.y*l.y)),l.y);
  float s=k==0?1.:.45;
@@ -44,11 +47,11 @@ vec3 rock(int k,vec3 p,float t){
  c*=.62+.62*sst(.2,.55,crack);
  float green=sst(.52,.74,n.y+.22*(ns(vec3(p*.09*s))-.5)+.10*(crack-.5));
  vec3 grass=mix(vec3(.026,.046,.038),vec3(.062,.088,.064),ns(vec3(p.xz*.035,1.))*.6+ns(vec3(p.xz*.21,2.))*.4);
- c=mix(c,grass,green);
+ c=mix(c,grass*vec3(1.02,1.18,.72),green);
  c*=mix(.42,1.,sst(1.5,9.+5.*crack,p.y)); // wet and dark at the foot
  float sun=max(dot(n,normalize(k==0?vec3(.80,.42,-.20):vec3(-.80,.42,-.20))),0.)*l.z;
  c*=vec3(.46,.62,.92)*(.30+.70*n.y)*l.w*.95+vec3(1.12,1.02,1.08)*sun*1.35+vec3(.05,.08,.12);
- return veil(c,t,p.y);}
+ c=c*vec3(2.5,2.3,1.95);return veil(c,t,p.y);}
 // walks along the view until it meets a hill
 bool meet(int k,vec3 v,out vec3 p,out float t){
  vec2 a=(BOX[k].xy-eye.xz)/v.xz,b=(BOX[k].xy+BOX[k].zw-eye.xz)/v.xz,lo=min(a,b),hi=max(a,b);
@@ -80,31 +83,40 @@ uniform float rush;
 vec3 ocean(vec3 v,inout vec3 p,inout float t){
  weather(p.xz);
  if(t<260.)for(int i=0;i<14;i++){float d=p.y-sea(p.xz,9.,0.);if(d<.01+t*.0004)break;d*=.75/max(-v.y,.25);t+=d;p+=v*d;}
- float ep=.03+t*.0034,k=t<70.?26.:mix(26.,16.,sst(70.,500.,t));
- float tiny=mix(.30,1.,sst(90.,240.,t)),steep=mix(.95,1.7,sst(80.,260.,t)); // from close by no hard little edges
+ float ep=.03+t*mix(.0034,.0017,sst(150.,420.,t)),k=t<70.?26.:mix(26.,18.,sst(70.,900.,t));
+ float tiny=mix(.30,1.,sst(90.,240.,t)),steep=mix(.95,1.9,sst(80.,260.,t)); // from close by no hard little edges
  float h=sea(p.xz,k,tiny),hx=sea(p.xz+vec2(ep,0),k,tiny),hz=sea(p.xz+vec2(0,ep),k,tiny);
  // far waves are too small to be seen one by one; there they only tilt the mirror, more where the wind blows
- float seen=1./(1.+t*.0011),wind=sst(.45,1.35,rough);
+ float seen=1./(1.+t*.00075),far=sst(250.,1100.,t);
+ // gusts draw long dark lanes over the water, and leave smooth pale ones between them
+ vec2 g=mat2(.97,.24,-.24,.97)*p.xz;g+=(vec2(ns(vec3(g*.0016,2.)),ns(vec3(g*.0016,8.)))-.5)*520.;
+ float lanes=fbm(vec3(g.x*.00075,g.y*.0032,T*.004))*.62+fbm(vec3(g.x*.0045,g.y*.017,T*.010+4.))*.38;
+ float wind=mix(sst(.45,1.35,rough),sst(.36,.62,lanes),far);
  vec3 n=normalize(vec3((h-hx)/ep*seen*steep,1.,(h-hz)/ep*seen*steep));
- float c0=max(dot(n,-v),0.),fr=.025+.975*pow(1.-c0,5.)/(1.+2.2*wind*(1.-seen));
- vec3 r=reflect(v,n);r.y=abs(r.y)+(1.-seen)*(.05+.22*wind);r=normalize(r);
- vec3 mirror=sky(r,false);
+ float c0=max(dot(n,-v),0.),fr=.025+.975*pow(1.-c0,5.)/(1.+2.4*wind*(1.-seen)+.5*far);
+ vec3 r=reflect(v,n);r.y=abs(r.y)+(1.-seen)*(.035+.27*wind);r=normalize(r);
+ vec3 mirror=mix(plain(r),heaven(r,3.5+1.5*far),sst(110.,300.,t));
  // the headlands lie dark on the water at their feet
  for(int i=0;i<2;i++){vec2 e=normalize(vec2(r.x+(ns(vec3(p.xz*.05,T*.3))-.5)*.25,max(r.z,.05)));float up=max(r.y,.06)*.62;
   if(p.z<BOX[i].y+BOX[i].w&&(i==0?p.x<60.:p.x>250.)){float hit=0.;
    for(int j=1;j<=9;j++){float w=float(j*j)*(i==0?3.2:7.);vec2 g=p.xz+e*w;if(within(i,g))hit=max(hit,sst(-6.,14.,hill(i,g)-w*up));}
-   mirror=mix(mirror,veil(vec3(.030,.048,.070),t,0.),hit*.85);}}
+   mirror=mix(mirror,veil(vec3(.10,.17,.17),t,0.),hit*.85);}}
  // each wave has a side that looks to the pale east and one that looks back into the night
  float side=(h-hz)/ep*steep*seen;
- vec3 deep=mix(vec3(.004,.026,.062),vec3(.008,.056,.100),sst(-.8,1.3,h));
+ vec3 deep=mix(vec3(.004,.050,.200),vec3(.016,.165,.440),sst(-.8,1.3,h));
  deep*=1.+clamp(-side*2.2,-.6,1.1);
  vec3 c=mix(deep,mirror,clamp(fr,0.,1.));
  float east=max(dot(r,normalize(vec3(0.,.16,1.))),0.);
- c+=vec3(.34,.33,.42)*pow(east,20.)*.19*sst(.0,.25,fr+.12); // a broken path of light below the dawn
+ c+=vec3(.34,.33,.42)*pow(east,20.)*.19*sst(.0,.25,fr+.12)*(1.-far);
+ // a broken path of light below the dawn: every slope that happens to lean the right way sends some of it up
+ float path=atan(p.x-eye.x,p.z-eye.z)-.10,lean_=(h-hz)/ep*steep,spark=ns(vec3(p.x*.045,p.z*.011,T*.5))*.5+ns(vec3(p.x*.15,p.z*.037,T*.9))*.5;
+ spark=mix(sst(.10,.75,-lean_)*1.1,.10+.75*sst(.48,.78,spark),sst(900.,2600.,t));
+ c+=vec3(.42,.38,.33)*exp(-path*path*mix(14.,26.,far))*sst(150.,1500.,t)*spark*(1.-.45*wind);
+ c+=vec3(.010,.022,.040)*sst(150.,500.,t);
  // small white crests where the wind is strongest, and old foam
  float crest=sst(.62,1.25,h)*wind*sst(.55,.78,ns(vec3(p.xz*.21,T*.35))*.6+ns(vec3(p.xz*.8,T*.5))*.4);
  float patchy=sst(.50,.72,fbm(vec3(p.xz*.055,T*.03))),lace=sst(.10,.0,abs(fbm(vec3(p.xz*.7,T*.12+3.))-.47))*sst(.35,.6,ns(vec3(p.xz*3.1,T*.3)));
- return mix(c,vec3(.36,.45,.56),clamp(patchy*lace*sst(-.2,.9,h)*.5*exp(-t*.004)+crest*.55*exp(-t*.0016),0.,1.));}
+ return mix(c,vec3(.88,.95,.98),clamp(patchy*lace*sst(-.2,.9,h)*.5*exp(-t*.004)+crest*.55*exp(-t*.0016),0.,1.));}
 // light gathered into a soft, slowly moving net, as it is under every water surface
 float glow(vec2 p,float t){ // smooth bands that fold into each other
  for(int i=1;i<5;i++){float k=float(i);p+=vec2(sin(p.y*1.1*k+t*.6+k*1.7),cos(p.x*1.2*k-t*.5+k*2.3))*.62/k;p=mat2(.8,.6,-.6,.8)*p;}
@@ -123,10 +135,10 @@ vec3 water(vec3 v){
  vec2 a=p.xz+in_.xz/-in_.y*3.,b=p.xz+in_.xz/-in_.y*11.;
  float veil=glow(a*.42,T*.9),deepveil=glow(b*.13+3.,T*.4),close=sst(17.,4.,eye.y),fine=close>0.?glow((p.xz+in_.xz/down_*1.1)*1.35+9.,T*1.3)*close:0.;
  float down=-in_.y; // straight down it is darkest
- vec3 c=mix(vec3(.012,.085,.160),vec3(.0015,.014,.045),sst(.62,1.,down));
- c+=vec3(.004,.050,.085)*deepveil+vec3(.010,.064,.092)*(veil*(1.-.45*close)+fine*.75)*(.35+.65*sst(-.6,1.,h));
+ vec3 c=mix(vec3(.016,.165,.440)*1.1,vec3(.004,.050,.200)*.75,sst(.62,1.,down));
+ c+=vec3(.006,.060,.160)*deepveil+vec3(.020,.115,.225)*(veil*(1.-.45*close)+fine*.75)*(.35+.65*sst(-.6,1.,h));
  c+=vec3(.010,.080,.100)*sst(.1,1.3,h)*(1.-.5*up); // thin crests let more light through
- c=mix(c,sky(r,false)*1.3,clamp(fr*2.,0.,1.));
+ c=mix(c,plain(r)*1.3,clamp(fr*2.,0.,1.));
  // the pale east lies in smooth, bent patches on every slope that faces it
  float east=max(dot(r,normalize(vec3(.05,0.5,1.))),0.);
  return c+vec3(.27,.38,.56)*.2*pow(east,9.);}
@@ -147,7 +159,7 @@ void main(){
    float n=ns(vec3(g*1.7,1))*.6+ns(vec3(g*7.,4))*.4,fine=ns(vec3(g.x*38.,g.y*14.,3));
    fine=mix(fine,.5,sst(4.,22.,t));
    c=mix(vec3(.014,.036,.040),vec3(.055,.105,.098),n*.6+fine*.5);
-   c=mix(c,haze()*.62,1.-exp(-t*.010));
+   c=mix(c,haze()*.62,1.-exp(-t*.010));c*=mix(vec3(.84,1.02,.84),vec3(2.42,2.36,1.10),sunny(g));
   }else{
    // sea
    t=max(0.,(eye.y-1.1)/-v.y);vec3 p=eye+v*t;
@@ -161,15 +173,16 @@ void main(){
    for(int k=0;k<2;k++)if(within(k,p.xz)){float off=-textureLod(hills,place(k,p.xz),0.).g,far_=k==0?1.:2.;
     float swell=.5+.5*sin(off*.35/far_+T*.9+6.*ns(vec3(p.xz*.02,k))),torn=ns(vec3(p.xz*.13/far_,T*.3))*.55+ns(vec3(p.xz*.42/far_,T*.5))*.45;
     float foam_=sst(20.*far_,0.,off)*sst(.42,.72,torn*.8+.35*swell*sst(16.*far_,2.,off)+.30*sst(5.*far_,0.,off));
-    c=mix(c,veil(vec3(.42,.50,.60),t,0.),foam_*.85);}
-   c=mix(c,sky(vec3(v.x,.0,v.z),false),1.-exp(-t*.00048));
+    c=mix(c,veil(vec3(.92,.96,.98),t,0.),foam_*.85);}
+   {vec3 low=normalize(vec3(v.x,.012,v.z));
+   c=mix(c,mix(plain(vec3(v.x,0,v.z)),heaven(low,3.)*vec3(.95,.97,1.),sst(110.,300.,t)),1.-exp(-t*mix(.00048,.000075,sst(110.,420.,t))));}
   }
- }else c=sky(v,true);
+ }else c=sky(v);
  if(!ground&&v.z>.02)for(int k=1;k>=0;k--){vec3 p;float t;if(meet(k,v,p,t)){c=rock(k,p,t);met=t;}}
  // thin mist lies low over the far water, well below the viewer
  if(!ground&&v.y<-.002){float t=(eye.y-75.)/-v.y;vec3 p=eye+v*t;
   float wisp=sst(.46,.80,fbm(vec3(p.x*.0042+T*.004,p.z*.0085,3.)));
-  c=mix(c,haze()*1.12+vec3(.02,.01,.02),wisp*.42*sst(330.,900.,t)*step(0.,t)*sst(0.,60.,met-t)*sst(5200.,1800.,t));}
+  c=mix(c,vec3(0.288,0.496,0.748),wisp*.10*sst(330.,900.,t)*step(0.,t)*sst(0.,60.,met-t)*sst(5200.,1800.,t));}
  o=vec4(c,1);
 }`;
 
@@ -192,8 +205,9 @@ void main(){
  up=k;side=q.x;
  vec3 low=vec3(.014,.036,.040),high=mix(vec3(.075,.155,.135),vec3(.165,.225,.215),B.y);
  tone=mix(low,high,k*.8+.2*sst(0.,.3,k))*(.75+.5*B.w);tone=mix(tone,tone*1.25+.01,gust*.35*k);
- tone=mix(tone,mix(vec3(.42,.48,.66),vec3(.44,.34,.50),step(.55,B.w)),head);
- tone=mix(tone,haze()*.62,1.-exp(-z*.010));
+ tone=mix(tone,haze()*.62,1.-exp(-z*.010));float sun=sunny(g);tone*=mix(vec3(.84,1.02,.84),vec3(2.42,2.36,1.10),sun);
+ vec3 petal=B.w<.30?vec3(.92,.94,1.):B.w<.52?vec3(.98,.46,.42):B.w<.72?vec3(.66,.52,.96):B.w<.88?vec3(.98,.62,.74):vec3(.36,.56,1.);
+ tone=mix(tone,petal*(.55+.45*sun),head);
  gl_Position=vec4(vec2(x*R.y/R.x,y)*fov*(1.+ROUND),0,ROUND*length(vec3(x,y,z))+z);
 }`;
 export const BLADE_F=`

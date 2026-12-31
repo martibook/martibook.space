@@ -2,6 +2,8 @@
 import {cl,ease,lerp,calm} from '../../stage/tools.js';
 
 export const TOP=300, EYE=1.7, START=-33, RUN=6.4;
+// the eyes: a little up to the sky while standing still, then ahead as the run begins
+const SKYWARD=.13, AHEAD=-.07;
 const EDGE=-.7, UP=7.2, G=10, PUSH=.09;
 // At the top of the leap time itself runs slowly, so that the viewer floats, and then lets go. In seconds after the leap:
 const SLOWING=.10, HANGING=.50, FALLING=2.05, FULL=3.3, HANG=.28, DROP=3.0;
@@ -20,7 +22,7 @@ const ground=z=>TOP-.10*Math.min(z,0)+.12*Math.sin(z*.13)+.07*Math.sin(z*.31+1.)
 // time: the clock of grass and sea, which slows down with the viewer; rate: how fast it goes; fall: speed downwards
 export function createPath(){
   const s={};
-  function begin(){Object.assign(s,{go:false,x:0,y:ground(START)+EYE,z:START,v:0,pitch:-.07,steps:0,air:-1,own:0,wet:-1,from:0,gaze:0,time:40,rate:1,fall:0,idle:0})}
+  function begin(){Object.assign(s,{go:false,x:0,y:ground(START)+EYE,z:START,v:0,pitch:SKYWARD,steps:0,air:-1,own:0,wet:-1,from:0,gaze:0,time:40,rate:1,fall:0,idle:0})}
   function advance(dt){
     s.time+=dt*s.rate;
     if(s.wet>=0){s.wet+=dt;return}
@@ -28,7 +30,7 @@ export function createPath(){
     if(s.air<0){
       s.v+=(RUN-s.v)*(1-Math.exp(-dt*1.35));
       s.z+=s.v*dt;s.steps+=dt*(1.55+s.v*.17)*cl(s.v/2.5);
-      s.pitch=lerp(-.07,-.27,ease(cl((s.z+11)/10))); // a glimpse of how far down it is
+      s.pitch=lerp(lerp(SKYWARD,AHEAD,ease(cl((s.z-START-.5)/17))),-.27,ease(cl((s.z+11)/10))); // a glimpse of how far down it is
       // a very light rise and fall, nothing sideways
       const still=.007*Math.sin(s.idle*1.5)*(1-cl(s.v/3));
       s.y=ground(s.z)+EYE+(calm?0:still+.028*cl(s.v/RUN)*Math.cos(s.steps*2*Math.PI));

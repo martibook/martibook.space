@@ -26,11 +26,24 @@ export function createLeap(parts,hole){
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
 
+  // ---- The sky is a picture. Everything stays dark and waits until it is here ----
+  const air=parts.keep('Texture',gl.createTexture());let clear=false,gone=false;
+  gl.bindTexture(gl.TEXTURE_2D,air);gl.texImage2D(gl.TEXTURE_2D,0,gl.SRGB8_ALPHA8,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([120,175,215,255]));
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  for(const k of['S','T'])gl.texParameteri(gl.TEXTURE_2D,gl['TEXTURE_WRAP_'+k],gl.CLAMP_TO_EDGE);
+  const sky=new Image();sky.src=new URL('sky.jpg',import.meta.url).href;
+  sky.decode().then(()=>{if(gone)return;
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,air);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.SRGB8_ALPHA8,gl.RGBA,gl.UNSIGNED_BYTE,sky);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }).catch(e=>console.error('sky',e)).finally(()=>{clear=true}); // without the picture the sky is plain, but the piece goes on
+
   // ---- Grass, sorted from far to near once: the run only ever goes forward ----
   const edge=x=>-.016*x*x+.55*Math.sin(x*.9)+.3*Math.sin(x*2.3+1)*Math.min(1,Math.abs(x));
   const grass=[];
   while(grass.length<BLADES){const k=R(-1,1),x=30*k*(.22+.78*Math.pow(Math.abs(k),1.3)),z=R(-39,1);if(z>edge(x)-.02)continue;
-    const flower=Math.random()<.012?1:0;grass.push([x,z,R(.20,.52)*(flower?1.25:1),R(.005,.011),Math.random(),Math.random(),flower,Math.random()])}
+    // flowers grow in drifts
+    const flower=Math.random()<(Math.sin(x*.42+z*.23)*Math.sin(z*.47-x*.17+2)>.3?.10:.014)?1:0;grass.push([x,z,R(.20,.52)*(flower?1.25:1),R(.005,.011),Math.random(),Math.random(),flower,Math.random()])}
   grass.sort((a,b)=>b[1]-a[1]);
   const field=parts.keep('VertexArray',gl.createVertexArray()),strip=parts.keep('Buffer',gl.createBuffer()),blades=parts.keep('Buffer',gl.createBuffer()),shape=[];
   for(let i=0;i<=LEVELS*2;i++)shape.push(-1,i/(LEVELS*2),1,i/(LEVELS*2));
@@ -49,6 +62,7 @@ export function createLeap(parts,hole){
   const eye=(P,U)=>{gl.uniform2f(U.R,tw,th);gl.uniform3f(U.eye,s.x,Math.max(s.y,2.6-1.0*cl(s.wet/.3)),s.z);gl.uniform1f(U.pitch,s.pitch);gl.uniform1f(U.fov,1.6);gl.uniform1f(U.T,s.time)};
   function drawCoast(){
     eye(coast,quadPass(coast));
+    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,air);gl.uniform1i(coast.u.air,2);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,light);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,hills);
     gl.uniform1i(coast.u.hills,0);gl.uniform1i(coast.u.light,1);
     // how far the picture runs outwards while the shutter is open
@@ -79,13 +93,14 @@ export function createLeap(parts,hole){
   }
 
   function advance(dt){
+    if(!clear)return;
     path.advance(dt);seen+=dt;
     if(s.wet>=SPACE)over=true;
     else if(s.wet>=0){const v=calm?.25*Math.exp(-s.wet/.6):2.6*Math.exp(-s.wet/.62);run+=v*dt;hole.drift((v+.02*ease(cl(s.wet/SPACE)))*dt)}
   }
   function begin(){path.begin();hole.reset();run=seen=0;over=false}
   return{
-    s,begin,advance,
+    s,begin,advance,end(){gone=true},
     // waiting: a click starts the run. The leap at the edge comes by itself
     get waiting(){return!s.go&&seen>.4}, get running(){return s.go&&!over}, get over(){return over},
     go(){s.go=true},
