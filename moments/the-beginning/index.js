@@ -41,7 +41,7 @@ export default function theBeginning(parts){
     // no buttons and no words: the first click starts the run. Later a click or tap starts the piece again once the street has settled, but on the open door it leads inside
     ready:(T,first,key)=>!leap.over?T>=0&&leap.waiting:!room.away&&(room.over&&!key||!first&&T-OPEN>30),
     tap(){if(!leap.over)leap.go();else if(room.over)room.enter();else restart()},
-    end:room.end,
+    end(){leap.end();room.end()},
     // t: seconds after the click that starts the run
     still(t,tick){
       street.begin();const T=leap.still(t,tick);if(T<0)return 0;
