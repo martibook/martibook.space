@@ -392,6 +392,8 @@ in vec2 w,uv,gp;flat in vec4 b,k,m,e2;flat in float bl,z,sz,sunny,soft;out vec4 
 float B1,al=0.,edge=1e3,seed;vec3 pre=vec3(0);
 float cap(vec2 p,vec2 a,vec2 c,float r,float s){vec2 e=p-a,f=c-a;float h=clamp(dot(e,f)/dot(f,f),0.,1.);return length(e-f*h)-mix(r,s,h);}
 float ell(vec2 p,vec2 c,vec2 r){vec2 q=(p-c)/r;return (length(q)-1.)*min(r.x,r.y);}
+// a flat hat (r.x>r.y): the same outline as ell, but the distance is true in every direction, so that blur does not pull the brim out sideways
+float brim(vec2 p,vec2 c,vec2 r){p-=c;float f=r.x*r.x-r.y*r.y,t=clamp(p.x/r.x,-1.,1.)*f/r.x;return length(p-vec2(t,0))-r.y*sqrt(1.-t*t/f);}
 float sm(float a,float c,float t){float h=clamp(.5+.5*(c-a)/t,0.,1.);return mix(c,a,h)-t*h*(1.-h);}
 // lay one patch of paint over what is already there
 void lay(float d,vec3 c){d*=sz;float a=sst(B1,-B1,d);pre=mix(pre,c,a);al=a+al*(1.-a);edge=min(edge,d);}
@@ -501,7 +503,7 @@ void main(){
  }else if(kind==5.){ // a cape and a wide hat
   lay(LEGS(.050,.038,.070,.55),c2);
   lay(cap(q,vec2(0,1.34),vec2(hem*2.,.60),.120,.345),c1);lay(cap(q,vec2(0,1.36),vec2(hem*1.4,.80),.030,.060),c1*.45);
-  lay(cap(q,vec2(0,1.655),vec2(0,1.735),.098,.082),c2*.9);lay(ell(q,vec2(0,1.650),vec2(.260,.034)),c2);hat=true;
+  lay(cap(q,vec2(0,1.655),vec2(0,1.735),.098,.082),c2*.9);lay(brim(q,vec2(0,1.650),vec2(.260,.034)),c2);hat=true;
  }else if(kind==6.){ // someone carrying an armful of flowers
   lay(LEGS(.060,.048,.080,.88),c2);lay(sm(cap(q,vec2(0,1.31),vec2(0,.93),.150,.175),cap(q,vec2(-.12,1.34),vec2(.12,1.34),.07,.07),.05),c1);
   // loose blossoms, pink with white over them; their edges melt together as the figure goes out of focus
@@ -526,7 +528,7 @@ void main(){
   H=vec2(.10,1.44);lay(LEGS(.066,.055,.080,.7),c2);
   lay(sm(cap(q,vec2(.05,1.20),vec2(0,.72),.185,.195),length(q-vec2(-.02,1.18))-.20,.08),c1);
   lay(cap(q,vec2(.18,1.20),vec2(.29,.90),.058,.045),c1*.8);lay(cap(q,vec2(.31,.93),vec2(.36+.03*st,.03),.014,.012),vec3(.16,.13,.13));
-  lay(ell(q,vec2(.10,1.525),vec2(.125,.050)),ac*.8);hat=true;hair=vec3(.42,.44,.50);longH=false;
+  lay(brim(q,vec2(.10,1.525),vec2(.125,.050)),ac*.8);hat=true;hair=vec3(.42,.44,.50);longH=false;
  }else if(kind==10.){ // very thin and tall, a long scarf in the air
   lay(LEGS(.046,.034,.055,.9),c2);lay(cap(q,vec2(0,1.34),vec2(0,.80),.105,.120),c1);lay(ARMS(.12,.042,.032,.165,.86),c1*.8);
   vec2 s1=vec2(.24,1.36+.05*sin(T*1.1+seed)),s2=vec2(.52,1.22+.10*sin(T*1.1+seed-1.));
@@ -543,8 +545,8 @@ void main(){
  if(kind!=4.||b.a>0.)lay(ell(q,H,vec2(hr,hr*1.14)),hat&&b.a>0.?skin:hair);
  if(b.a>0.)lay(ell(q,H-vec2(0,hr*.22),vec2(hr*.76,hr*.84)),skin);
  if(kind==1.)lay(ell(q,vec2(0,1.672),vec2(.112,.060)),ac);
- if(kind==5.)lay(ell(q,vec2(0,1.652),vec2(.260,.030)),c2);
- if(kind==9.)lay(ell(q,vec2(.10,1.530),vec2(.128,.046)),ac*.8);
+ if(kind==5.)lay(brim(q,vec2(0,1.652),vec2(.260,.030)),c2);
+ if(kind==9.)lay(brim(q,vec2(.10,1.530),vec2(.128,.046)),ac*.8);
  if(al<.004)discard;
  if(k.x>2.5){shadow(al*sunny);return;}
  float side=clamp(.52+w.x*1.9/m.y,0.,1.);
